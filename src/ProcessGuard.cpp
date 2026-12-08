@@ -23,7 +23,7 @@ void ProcessGuard::prepare(QProcess *p)
     p->setChildProcessModifier([] {
         ::setpgid(0, 0);
 #  if defined(Q_OS_LINUX)
-        ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+        ::prctl(PR_SET_PDEATHSIG, SIGKILL); // SIGTERM is handled by streamlink/ffmpeg and can hang
 #  endif
     });
 #else
