@@ -1,0 +1,36 @@
+#include "AppSettings.h"
+#include <QSettings>
+
+void AppSettings::load()
+{
+    QSettings s;
+    proxy.load(s);
+    customStreamlinkPath = s.value(QStringLiteral("streamlink/customPath")).toString();
+    defaultQuality = s.value(QStringLiteral("streamlink/defaultQuality"), QStringLiteral("720p60")).toString();
+    twitchLowLatency = s.value(QStringLiteral("streamlink/twitchLowLatency"), false).toBool();
+    extraArgs = s.value(QStringLiteral("streamlink/extraArgs")).toString();
+    remuxWithFfmpeg = s.value(QStringLiteral("streamlink/remuxWithFfmpeg"), true).toBool();
+    customFfmpegPath = s.value(QStringLiteral("streamlink/ffmpegPath")).toString();
+    exclusiveAudio = s.value(QStringLiteral("playback/exclusiveAudio"), true).toBool();
+    autoReconnect = s.value(QStringLiteral("playback/autoReconnect"), true).toBool();
+    reconnectSeconds = qBound(5, s.value(QStringLiteral("playback/reconnectSeconds"), 30).toInt(), 600);
+    autostartStreams = s.value(QStringLiteral("playback/autostart"), true).toBool();
+    showTileControls = s.value(QStringLiteral("ui/showTileControls"), true).toBool();
+}
+
+void AppSettings::save() const
+{
+    QSettings s;
+    proxy.save(s);
+    s.setValue(QStringLiteral("streamlink/customPath"), customStreamlinkPath);
+    s.setValue(QStringLiteral("streamlink/defaultQuality"), defaultQuality);
+    s.setValue(QStringLiteral("streamlink/twitchLowLatency"), twitchLowLatency);
+    s.setValue(QStringLiteral("streamlink/extraArgs"), extraArgs);
+    s.setValue(QStringLiteral("streamlink/remuxWithFfmpeg"), remuxWithFfmpeg);
+    s.setValue(QStringLiteral("streamlink/ffmpegPath"), customFfmpegPath);
+    s.setValue(QStringLiteral("playback/exclusiveAudio"), exclusiveAudio);
+    s.setValue(QStringLiteral("playback/autoReconnect"), autoReconnect);
+    s.setValue(QStringLiteral("playback/reconnectSeconds"), reconnectSeconds);
+    s.setValue(QStringLiteral("playback/autostart"), autostartStreams);
+    s.setValue(QStringLiteral("ui/showTileControls"), showTileControls);
+}

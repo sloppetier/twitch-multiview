@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Twitch Multiview
+Name[ru]=Twitch Мультипросмотр
+Comment=Watch several Twitch streams at once (Streamlink)
+Comment[ru]=Просмотр нескольких трансляций Twitch одновременно
+Exec=TwitchMultiview
+Icon=twitch-multiview
+Categories=AudioVideo;Video;Player;
+Terminal=false
