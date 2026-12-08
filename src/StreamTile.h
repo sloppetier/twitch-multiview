@@ -13,7 +13,7 @@ class QLineEdit;
 class QSlider;
 class QStackedWidget;
 class QToolButton;
-class QVideoWidget;
+class SoftwareVideoWidget;
 class QWidget;
 class StreamlinkManager;
 class LiveStreamBuffer;
@@ -60,6 +60,7 @@ signals:
     void makeMainRequested(StreamTile *tile);
     void fullscreenRequested(StreamTile *tile);
     void audioFocusRequested(StreamTile *tile);
+    void activated(StreamTile *tile);        // left click on the video area
     void channelChanged(StreamTile *tile);
     void streamlinkMissing();
     void logMessage(const QString &line);
@@ -99,7 +100,8 @@ private:
     QToolButton *m_closeBtn = nullptr;
     QStackedWidget *m_stack = nullptr;
     QLabel *m_message = nullptr;
-    QVideoWidget *m_video = nullptr;
+    QWidget *m_video = nullptr;              // QVideoWidget or SoftwareVideoWidget
+    SoftwareVideoWidget *m_softVideo = nullptr;
     QLabel *m_statusLabel = nullptr;
 
     QMediaPlayer *m_player = nullptr;

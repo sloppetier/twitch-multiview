@@ -42,6 +42,7 @@ const QList<LayoutManager::ModeInfo> &LayoutManager::modes()
         {Mode::Grid3x3,    QStringLiteral("3x3"),        QStringLiteral("Сетка 3 × 3"),              9},
         {Mode::MainRight,  QStringLiteral("main-right"), QStringLiteral("Главная + справа"),         0},
         {Mode::MainBottom, QStringLiteral("main-bottom"),QStringLiteral("Главная + снизу"),          0},
+        {Mode::MainCorner, QStringLiteral("main-corner"),QStringLiteral("Главная + справа и снизу"), 0},
         {Mode::Auto,       QStringLiteral("auto"),       QStringLiteral("Авто-сетка"),               0},
     };
     return list;
@@ -106,6 +107,26 @@ void LayoutManager::moveToFront(StreamTile *tile)
     emit layoutChanged();
 }
 
+bool LayoutManager::isMainLayout() const
+{
+    return m_mode == Mode::MainRight || m_mode == Mode::MainBottom || m_mode == Mode::MainCorner;
+}
+
+StreamTile *LayoutManager::mainTile() const
+{
+    return isMainLayout() && !m_tiles.isEmpty() ? m_tiles.first() : nullptr;
+}
+
+void LayoutManager::swapWithMain(StreamTile *tile)
+{
+    const int i = m_tiles.indexOf(tile);
+    if (i <= 0)
+        return;
+    m_tiles.swapItemsAt(0, i);
+    relayout();
+    emit layoutChanged();
+}
+
 StreamTile *LayoutManager::focusedTile() const { return m_focused.data(); }
 
 void LayoutManager::setFocusedTile(StreamTile *tile)
@@ -150,6 +171,8 @@ QList<QRect> LayoutManager::computeRects(int n) const
         }
         return out;
     }
+    case Mode::MainCorner:
+        return cornerRects(n);
     case Mode::Auto: {
         if (n <= 0)
             return {};
@@ -172,6 +195,40 @@ QList<QRect> LayoutManager::computeRects(int n) const
     }
     }
     return {};
+}
+
+// k × k grid where the main tile spans (k-1) × (k-1) cells in the top-left corner and
+// the small tiles take the right column (top to bottom) and then the bottom row
+// (right to left, so the L stays closed). k grows with the number of streams:
+// 3 → up to 5 small tiles, 4 → 7, 5 → 9 ...
+QList<QRect> LayoutManager::cornerRects(int n) const
+{
+    const QRect r = rect();
+    if (n <= 1)
+        return grid(r, 1, 1, n);
+    const int others = n - 1;
+    int k = 3;
+    while (2 * k - 1 < others)
+        ++k;
+    const double cw = (r.width() - kGap * (k - 1)) / double(k);
+    const double ch = (r.height() - kGap * (k - 1)) / double(k);
+    auto cell = [&](int col, int row, int spanC = 1, int spanR = 1) {
+        const int x = qRound(r.x() + col * (cw + kGap));
+        const int y = qRound(r.y() + row * (ch + kGap));
+        const int x2 = qRound(r.x() + (col + spanC) * (cw + kGap) - kGap);
+        const int y2 = qRound(r.y() + (row + spanR) * (ch + kGap) - kGap);
+        return QRect(x, y, x2 - x, y2 - y);
+    };
+    QList<QRect> out;
+    // bottom row still empty: let the main tile use the full height
+    out << cell(0, 0, k - 1, others <= k ? k : k - 1);
+    for (int i = 0; i < others; ++i) {
+        if (i < k)
+            out << cell(k - 1, i);              // right column incl. the corner
+        else
+            out << cell(k - 2 - (i - k), k - 1); // bottom row, right to left
+    }
+    return out;
 }
 
 void LayoutManager::relayout()

@@ -8,6 +8,16 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 option(TMV_BUILD_TESTS "Build small self-tests (zip extraction, proxy url)" ON)
+option(TMV_STATIC "Fully static Linux build against a static Qt (see scripts/build-linux-static.sh)" OFF)
+set(TMV_QT_TRANSLATIONS_DIR "" CACHE PATH "Embed qtbase_ru.qm from this directory")
+set(TMV_FALLBACK_FONT "" CACHE FILEPATH "Embed this .ttf as a fallback font (used when the system has no fonts)")
+
+if(TMV_STATIC)
+    # resolve every dependency of the static Qt to .a archives, never to .so
+    set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
+    set(CMAKE_LINK_SEARCH_START_STATIC ON)
+    set(CMAKE_LINK_SEARCH_END_STATIC ON)   # no trailing -Wl,-Bdynamic
+endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Network Multimedia MultimediaWidgets)
 
@@ -41,6 +51,7 @@ set(TMV_SOURCES
     src/LayoutManager.cpp       src/LayoutManager.h
     src/InstallDialog.cpp       src/InstallDialog.h
     src/SettingsDialog.cpp      src/SettingsDialog.h
+    src/SoftwareVideoWidget.cpp src/SoftwareVideoWidget.h
     resources/resources.qrc
 )
 
@@ -55,6 +66,40 @@ target_compile_definitions(TwitchMultiview PRIVATE TMV_VERSION="${PROJECT_VERSIO
 
 if(WIN32)
     target_sources(TwitchMultiview PRIVATE resources/app.rc)
+endif()
+
+if(TMV_QT_TRANSLATIONS_DIR AND EXISTS "${TMV_QT_TRANSLATIONS_DIR}/qtbase_ru.qm")
+    set_source_files_properties("${TMV_QT_TRANSLATIONS_DIR}/qtbase_ru.qm" PROPERTIES QT_RESOURCE_ALIAS qtbase_ru.qm)
+    qt_add_resources(TwitchMultiview tmv_qt_translations PREFIX /translations
+        FILES "${TMV_QT_TRANSLATIONS_DIR}/qtbase_ru.qm")
+endif()
+if(TMV_FALLBACK_FONT)
+    set_source_files_properties("${TMV_FALLBACK_FONT}" PROPERTIES QT_RESOURCE_ALIAS fallback.ttf)
+    qt_add_resources(TwitchMultiview tmv_fallback_font PREFIX /fonts FILES "${TMV_FALLBACK_FONT}")
+endif()
+
+if(TMV_STATIC)
+    # Static musl binary: no OpenGL/Vulkan (cannot dlopen system drivers), so video is
+    # converted and painted on the CPU.
+    target_compile_definitions(TwitchMultiview PRIVATE TMV_SOFTWARE_VIDEO_DEFAULT TMV_STATIC_BUILD)
+    find_package(Qt6 COMPONENTS WaylandClient QUIET)
+    set(_tmv_plugins Qt6::QXcbIntegrationPlugin Qt6::QWaylandIntegrationPlugin Qt6::QOffscreenIntegrationPlugin
+        Qt6::QWaylandXdgShellIntegrationPlugin Qt6::QWaylandBradientDecorationPlugin
+        Qt6::QFFmpegMediaPlugin Qt6::QTlsBackendOpenSSLPlugin Qt6::QJpegPlugin
+        Qt6::QComposePlatformInputContextPlugin)
+    set(_tmv_found)
+    foreach(p IN LISTS _tmv_plugins)
+        if(TARGET ${p})
+            list(APPEND _tmv_found ${p})
+        else()
+            message(STATUS "static plugin not available: ${p}")
+        endif()
+    endforeach()
+    qt_import_plugins(TwitchMultiview INCLUDE ${_tmv_found})
+    # transitive dependencies of static system libraries that their CMake/pkg-config
+    # files do not carry (e.g. fontconfig -> expat, freetype -> png/bz2/brotli)
+    set(TMV_STATIC_EXTRA_LIBS "" CACHE STRING "Extra libraries for the static link")
+    target_link_libraries(TwitchMultiview PRIVATE ${TMV_STATIC_EXTRA_LIBS})
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

@@ -22,6 +22,7 @@ public:
         Grid3x3,
         MainRight,    // one big + small ones on the right
         MainBottom,   // one big + small ones at the bottom
+        MainCorner,   // one big + small ones along the right side AND the bottom (L shape)
         Auto,         // grid that adapts to the number of tiles
     };
     Q_ENUM(Mode)
@@ -46,6 +47,11 @@ public:
     void addTile(StreamTile *tile);
     void removeTile(StreamTile *tile);
     void moveToFront(StreamTile *tile);
+    // "Main + small" layouts: the clicked small tile and the main tile trade places.
+    // Only geometry changes, so both streams keep playing.
+    bool isMainLayout() const;
+    StreamTile *mainTile() const;
+    void swapWithMain(StreamTile *tile);
 
     // A single tile occupying the whole area (others hidden but still playing).
     void setFocusedTile(StreamTile *tile);
@@ -64,6 +70,7 @@ protected:
 
 private:
     QList<QRect> computeRects(int count) const;
+    QList<QRect> cornerRects(int count) const;
 
     Mode m_mode = Mode::Auto;
     QList<StreamTile *> m_tiles;

@@ -19,6 +19,12 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QVideoWidget>
+#include "SoftwareVideoWidget.h"
+#include <QVideoSink>
+#include <QPainter>
+#include <QPainterPath>
+#include <QIcon>
+#include <QPixmap>
 
 namespace {
 const QStringList kDefaultQualities = {
@@ -27,6 +33,37 @@ const QStringList kDefaultQualities = {
     QStringLiteral("360p"),  QStringLiteral("160p"),    QStringLiteral("worst"),
     QStringLiteral("audio_only"),
 };
+
+// Speaker icon drawn in code: the style's volume icons come from the desktop icon
+// theme on some systems and are missing in the static build.
+QIcon volumeIcon(bool muted)
+{
+    QIcon icon;
+    for (int px : {16, 24, 32, 48}) {
+        QPixmap pm(px, px);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.scale(px / 16.0, px / 16.0);
+        const QColor c(220, 220, 228);
+        QPainterPath body;
+        body.moveTo(2, 6); body.lineTo(5, 6); body.lineTo(9, 2.5); body.lineTo(9, 13.5);
+        body.lineTo(5, 10); body.lineTo(2, 10); body.closeSubpath();
+        p.fillPath(body, c);
+        QPen pen(muted ? QColor(235, 90, 90) : c, 1.4, Qt::SolidLine, Qt::RoundCap);
+        p.setPen(pen);
+        if (muted) {
+            p.drawLine(QPointF(11, 5.5), QPointF(15, 10.5));
+            p.drawLine(QPointF(15, 5.5), QPointF(11, 10.5));
+        } else {
+            p.drawArc(QRectF(7, 5, 5, 6), -60 * 16, 120 * 16);
+            p.drawArc(QRectF(6.5, 2.5, 8, 11), -60 * 16, 120 * 16);
+        }
+        p.end();
+        icon.addPixmap(pm);
+    }
+    return icon;
+}
 
 QToolButton *makeButton(QWidget *parent, QStyle::StandardPixmap icon, const QString &tip)
 {
@@ -95,8 +132,14 @@ StreamTile::StreamTile(StreamlinkManager *manager, AppSettings *settings, QWidge
     m_message->setAlignment(Qt::AlignCenter);
     m_message->setWordWrap(true);
     m_message->setText(QStringLiteral("Введите имя канала и нажмите Enter"));
-    m_video = new QVideoWidget(m_stack);
-    m_video->setAspectRatioMode(Qt::KeepAspectRatio);
+    if (SoftwareVideoWidget::preferred()) {
+        m_softVideo = new SoftwareVideoWidget(m_stack);
+        m_video = m_softVideo;
+    } else {
+        auto *vw = new QVideoWidget(m_stack);
+        vw->setAspectRatioMode(Qt::KeepAspectRatio);
+        m_video = vw;
+    }
     m_stack->addWidget(m_message);
     m_stack->addWidget(m_video);
     m_stack->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
@@ -122,7 +165,10 @@ StreamTile::StreamTile(StreamlinkManager *manager, AppSettings *settings, QWidge
     m_audio = new QAudioOutput(this);
     m_audio->setVolume(0.8f);
     m_player->setAudioOutput(m_audio);
-    m_player->setVideoOutput(m_video);
+    if (m_softVideo)
+        m_player->setVideoOutput(m_softVideo->videoSink());
+    else
+        m_player->setVideoOutput(m_video);
     connectPlayer();
 
     m_retryTimer.setSingleShot(true);
@@ -205,8 +251,9 @@ void StreamTile::setMuted(bool muted)
 
 void StreamTile::updateMuteIcon()
 {
-    m_muteBtn->setIcon(style()->standardIcon(m_audio->isMuted() ? QStyle::SP_MediaVolumeMuted
-                                                                : QStyle::SP_MediaVolume));
+    static const QIcon on = volumeIcon(false);
+    static const QIcon off = volumeIcon(true);
+    m_muteBtn->setIcon(m_audio->isMuted() ? off : on);
 }
 
 void StreamTile::setAudioFocus(bool focused)
@@ -334,6 +381,8 @@ void StreamTile::detachPlayer()
     m_player->stop();
     m_player->setSource(QUrl());
     m_playerAttached = false;
+    if (m_softVideo)
+        m_softVideo->clear();
     if (m_buffer) {
         m_buffer->deleteLater();
         m_buffer = nullptr;
@@ -590,7 +639,7 @@ bool StreamTile::eventFilter(QObject *obj, QEvent *ev)
     if (ev->type() == QEvent::MouseButtonPress) {
         auto *me = static_cast<QMouseEvent *>(ev);
         if (me->button() == Qt::LeftButton)
-            emit audioFocusRequested(this);
+            emit activated(this);
         else if (me->button() == Qt::MiddleButton)
             emit makeMainRequested(this);
     } else if (ev->type() == QEvent::MouseButtonDblClick) {

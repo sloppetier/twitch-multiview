@@ -181,10 +181,11 @@ void MainWindow::buildActions()
         QMessageBox::about(this, QStringLiteral("О программе"),
             QStringLiteral("<b>Twitch Multiview %1</b><br>Мультипросмотр Twitch на Qt %2 + Streamlink.<br><br>"
                            "<b>Управление:</b><br>"
-                           "клик по видео — звук только этой плитки<br>"
+                           "клик по видео — звук только этой плитки; в раскладках «Главная + …» — "
+                           "маленькая плитка меняется местами с главной (звук переходит к главной)<br>"
                            "двойной клик — развернуть плитку на весь экран<br>"
                            "средняя кнопка — сделать плитку главной<br>"
-                           "Ctrl+1…8 — раскладки, F11 — полный экран, Esc — выход из полноэкранного режима<br>"
+                           "Ctrl+1…9 — раскладки, F11 — полный экран, Esc — выход из полноэкранного режима<br>"
                            "Ctrl+H — скрыть панели плиток, Ctrl+L — журнал, F5 — перезапустить все<br><br>"
                            "Данные: %3")
                 .arg(QStringLiteral(TMV_VERSION), QString::fromLatin1(qVersion()), AppPaths::dataDir()));
@@ -212,7 +213,8 @@ StreamTile *MainWindow::addTile(const QString &channel, const QString &quality, 
     if (m_settings.exclusiveAudio && m_audioTile)
         t->setMuted(true);
     connect(t, &StreamTile::closeRequested, this, &MainWindow::removeTile);
-    connect(t, &StreamTile::makeMainRequested, this, [this](StreamTile *tile) { m_area->moveToFront(tile); });
+    connect(t, &StreamTile::makeMainRequested, this, &MainWindow::makeMain);
+    connect(t, &StreamTile::activated, this, &MainWindow::onTileActivated);
     connect(t, &StreamTile::fullscreenRequested, this, &MainWindow::toggleTileFullscreen);
     connect(t, &StreamTile::audioFocusRequested, this, &MainWindow::giveAudioFocus);
     connect(t, &StreamTile::logMessage, this, &MainWindow::appendLog);
@@ -242,6 +244,27 @@ void MainWindow::removeTile(StreamTile *tile)
             }
     }
     saveState();
+}
+
+void MainWindow::makeMain(StreamTile *tile)
+{
+    if (m_area->isMainLayout()) {
+        m_area->swapWithMain(tile);
+        giveAudioFocus(tile); // the sound follows the main stream
+    } else {
+        m_area->moveToFront(tile);
+    }
+    saveState();
+}
+
+// Left click on a tile: in "main + small" layouts a small tile becomes the main one
+// (swap, both keep playing) and takes the sound; otherwise the click moves the sound.
+void MainWindow::onTileActivated(StreamTile *tile)
+{
+    if (m_area->isMainLayout() && !m_area->focusedTile() && m_area->mainTile() != tile)
+        makeMain(tile);
+    else
+        giveAudioFocus(tile);
 }
 
 void MainWindow::giveAudioFocus(StreamTile *tile)

@@ -42,6 +42,8 @@ private:
     StreamTile *addTile(const QString &channel = {}, const QString &quality = {}, bool startNow = true);
     void removeTile(StreamTile *tile);
     void giveAudioFocus(StreamTile *tile);
+    void makeMain(StreamTile *tile);
+    void onTileActivated(StreamTile *tile);
     void toggleTileFullscreen(StreamTile *tile);
     void setLayoutMode(LayoutManager::Mode mode);
     void toggleFullscreen();

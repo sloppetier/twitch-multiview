@@ -7,6 +7,11 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFont>
+#include <QFontDatabase>
+#include <QSslConfiguration>
 #include <QLibraryInfo>
 #include <QTranslator>
 #include <QPalette>
@@ -14,6 +19,9 @@
 #include <QTextStream>
 
 #include <cstdio>
+#ifdef TMV_STATIC_BUILD
+#include <fontconfig/fontconfig.h>
+#endif
 
 namespace {
 void applyDarkPalette(QApplication &app)
@@ -42,11 +50,67 @@ void applyDarkPalette(QApplication &app)
 }
 
 // Russian texts for Qt's own dialogs/buttons (QFileDialog, QMessageBox, context menus).
+#ifdef TMV_STATIC_BUILD
+// Number of fonts fontconfig can see (0 on systems whose fontconfig setup the static
+// library cannot read, or that have no fonts at all).
+int systemFontCount()
+{
+    FcPattern *pat = FcPatternCreate();
+    FcObjectSet *os = FcObjectSetBuild(FC_FILE, nullptr);
+    FcFontSet *fs = FcFontList(nullptr, pat, os);
+    const int n = fs ? fs->nfont : 0;
+    if (fs) FcFontSetDestroy(fs);
+    FcObjectSetDestroy(os);
+    FcPatternDestroy(pat);
+    return n;
+}
+#endif
+
+// The static Linux build has nothing from the build machine at run time: find the
+// distribution's CA bundle ourselves (every distro keeps it somewhere else) and make
+// sure there is at least one font.
+void setupPlatformFallbacks()
+{
+#if defined(Q_OS_LINUX)
+    QStringList bundles;
+    const QString envFile = qEnvironmentVariable("SSL_CERT_FILE");
+    if (!envFile.isEmpty())
+        bundles << envFile;
+    bundles << QStringLiteral("/etc/ssl/certs/ca-certificates.crt")     // Debian, Ubuntu, Arch, Gentoo
+            << QStringLiteral("/etc/pki/tls/certs/ca-bundle.crt")       // Fedora, RHEL
+            << QStringLiteral("/etc/ssl/ca-bundle.pem")                 // openSUSE
+            << QStringLiteral("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem")
+            << QStringLiteral("/etc/ssl/cert.pem")                      // Alpine, Void
+            << QStringLiteral("/etc/ca-certificates/extracted/tls-ca-bundle.pem")
+            << QStringLiteral("/var/lib/ca-certificates/ca-bundle.pem");
+    for (const QString &file : std::as_const(bundles)) {
+        if (!QFileInfo(file).isReadable())
+            continue;
+        QSslConfiguration conf = QSslConfiguration::defaultConfiguration();
+        if (conf.addCaCertificates(file, QSsl::Pem)) {
+            QSslConfiguration::setDefaultConfiguration(conf);
+            break;
+        }
+    }
+#endif
+#ifdef TMV_STATIC_BUILD
+    const bool noFonts = systemFontCount() == 0;
+#else
+    const bool noFonts = QFontDatabase::families().isEmpty();
+#endif
+    if (noFonts && QFile::exists(QStringLiteral(":/fonts/fallback.ttf"))) {
+        const int id = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/fallback.ttf"));
+        const QStringList fam = QFontDatabase::applicationFontFamilies(id);
+        if (!fam.isEmpty())
+            QApplication::setFont(QFont(fam.first(), 10));
+    }
+}
+
 void installQtTranslations(QApplication &app)
 {
     auto *tr = new QTranslator(&app);
     const QString appDir = QCoreApplication::applicationDirPath();
-    for (const QString &dir : {QLibraryInfo::path(QLibraryInfo::TranslationsPath), appDir + QStringLiteral("/translations"),
+    for (const QString &dir : {QStringLiteral(":/translations"), QLibraryInfo::path(QLibraryInfo::TranslationsPath), appDir + QStringLiteral("/translations"),
                                appDir + QStringLiteral("/../translations")}) {
         if (tr->load(QLocale(QLocale::Russian), QStringLiteral("qtbase"), QStringLiteral("_"), dir)) {
             app.installTranslator(tr);
@@ -113,7 +177,7 @@ int main(int argc, char *argv[])
     QCommandLineOption channelsOpt(QStringLiteral("channels"), QStringLiteral("Comma separated channels to open."),
                                    QStringLiteral("list"));
     QCommandLineOption layoutOpt(QStringLiteral("layout"),
-                                 QStringLiteral("Layout: 1x1, 2x1, 1x2, 2x2, 3x3, main-right, main-bottom, auto."),
+                                 QStringLiteral("Layout: 1x1, 2x1, 1x2, 2x2, 3x3, main-right, main-bottom, main-corner, auto."),
                                  QStringLiteral("id"));
     QCommandLineOption noRestoreOpt(QStringLiteral("no-restore"), QStringLiteral("Do not reopen saved channels."));
     QCommandLineOption installOpt(QStringLiteral("install-streamlink"),
@@ -124,6 +188,7 @@ int main(int argc, char *argv[])
     parser.addOptions({channelsOpt, layoutOpt, noRestoreOpt, installOpt, printCmdOpt});
     parser.process(app);
 
+    setupPlatformFallbacks();
     if (parser.isSet(installOpt))
         return runHeadlessInstall(app);
 
