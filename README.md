@@ -2,9 +2,28 @@
 
 🇬🇧 **English** · 🇷🇺 [Русский](README.ru.md)
 
+<img src="docs/screenshots/hero-main-corner-8-streams.jpg" alt="Twitch Multiview on Windows: main + right and bottom layout with 8 live streams" width="100%">
+
 A desktop application (Windows / Linux) for watching several Twitch streams at once.
 Pure Qt 6 Widgets / C++17 — no Electron, no Python inside the application. The app downloads and installs
 Streamlink **by itself, into its own folder** (official portable builds; you don't need Python).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/main-corner-en.jpg" alt="English UI, main + right and bottom layout"><br><sub><b>English UI</b> — “main + right and bottom” layout, 5 streams</sub></td>
+    <td width="50%"><img src="docs/screenshots/grid-2x2.jpg" alt="Grid 2x2 layout"><br><sub><b>Grid 2×2</b> — four streams</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/grid-3x3.jpg" alt="Grid 3x3 layout"><br><sub><b>Grid 3×3</b> — nine streams</sub></td>
+    <td width="50%"><img src="docs/screenshots/layout-main-right.jpg" alt="Main + right layout"><br><sub><b>Main + right</b> — one big stream, three small ones on the right</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/layout-main-corner-after-swap.jpg" alt="Main + right and bottom after swapping the main stream"><br><sub><b>Swap main by click</b> — chess is now the main stream (streams are not restarted)</sub></td>
+    <td width="50%"><img src="docs/screenshots/settings-interface-en.png" alt="Settings, Interface tab, language selector"><br><sub><b>Settings → Interface</b> — UI language: System / English / Русский</sub></td>
+  </tr>
+</table>
 
 ## Download
 

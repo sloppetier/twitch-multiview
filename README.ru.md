@@ -2,9 +2,28 @@
 
 🇬🇧 [English](README.md) · 🇷🇺 **Русский**
 
+<img src="docs/screenshots/hero-main-corner-8-streams.jpg" alt="Twitch Multiview в Windows: раскладка «Главная + справа и снизу», 8 трансляций" width="100%">
+
 Десктопное приложение (Windows / Linux) для одновременного просмотра нескольких трансляций Twitch.
 Чистый Qt 6 Widgets / C++17, без Electron и без Python внутри приложения. Streamlink приложение
 скачивает и ставит **само, в свою папку** (официальные портативные сборки, Python на компьютере не нужен).
+
+## Скриншоты
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/grid-2x2.jpg" alt="Раскладка «Сетка 2 × 2»"><br><sub><b>Сетка 2×2</b> — четыре трансляции</sub></td>
+    <td width="50%"><img src="docs/screenshots/grid-3x3.jpg" alt="Раскладка «Сетка 3 × 3»"><br><sub><b>Сетка 3×3</b> — девять трансляций</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/layout-main-right.jpg" alt="Раскладка «Главная + справа»"><br><sub><b>Главная + справа</b> — большая трансляция и три маленькие справа</sub></td>
+    <td width="50%"><img src="docs/screenshots/layout-main-corner-after-swap.jpg" alt="«Главная + справа и снизу» после смены главной"><br><sub><b>Смена главной по клику</b> — шахматы стали главной трансляцией (потоки не перезапускаются)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings-interface-ru.png" alt="Настройки, вкладка «Интерфейс», выбор языка"><br><sub><b>Настройки → Интерфейс</b> — язык интерфейса: Системный / English / Русский</sub></td>
+    <td width="50%"><img src="docs/screenshots/main-corner-en.jpg" alt="Английский интерфейс, «Главная + справа и снизу»"><br><sub><b>Английский интерфейс</b> — та же раскладка «Главная + справа и снизу»</sub></td>
+  </tr>
+</table>
 
 ## Скачать
 
