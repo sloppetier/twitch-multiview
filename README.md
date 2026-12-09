@@ -4,6 +4,22 @@
 Чистый Qt 6 Widgets / C++17, без Electron и без Python внутри приложения. Streamlink приложение
 скачивает и ставит **само, в свою папку** (официальные портативные сборки, Python на компьютере не нужен).
 
+## Скачать
+
+Готовые сборки — на странице [Releases](https://github.com/sloppetier/twitch-multiview/releases).
+
+| Файл | Для чего | Streamlink |
+|---|---|---|
+| `TwitchMultiview-<версия>-windows-x64-portable.zip` | **Windows 10/11 x64**, распаковать и запустить `TwitchMultiview.exe` (портативно, данные в `data/`) | скачается приложением при первом запуске (~85 МБ) |
+| `TwitchMultiview-<версия>-windows-x64-full.zip` | то же, но **работает сразу и без интернета для установки** | уже лежит в `data/streamlink` |
+| `TwitchMultiview-<версия>-x86_64.AppImage` | **Linux, обычный десктоп** (X11/Wayland), вывод видео на GPU, нужен glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch) | скачается приложением |
+| `TwitchMultiview-<версия>-linux-x86_64-static.tar.gz` | **Linux на чём угодно** (старые дистрибутивы, Alpine, минимальные системы): один статический файл, не зависит от glibc и системных библиотек; видео рисуется на CPU, звук — PulseAudio/PipeWire | скачается приложением (нужен glibc ≥ 2.28) или системный `streamlink` + `ffmpeg` (укажите путь в настройках) |
+| `TwitchMultiview-<версия>-linux-x86_64-static-full.tar.gz` | то же + Streamlink внутри, готово к работе без загрузки | уже в `data/streamlink` (нужен glibc ≥ 2.28) |
+| `SHA256SUMS.txt` | контрольные суммы всех файлов: `sha256sum -c SHA256SUMS.txt` | |
+
+Как выбрать: Windows → *portable* или *full*; современный Linux с видеокартой → AppImage; всё остальное → *static*.
+Сторонние компоненты и их лицензии: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Возможности
 
 * **Плитки-трансляции**: поле канала (имя или ссылка `twitch.tv/...`), выбор качества
@@ -203,3 +219,9 @@ Qt выбирает его сам. Если нужно принудительн�
 Командная строка: `--channels a,b,c`, `--layout 2x2|3x3|1x1|2x1|1x2|main-right|main-bottom|main-corner|auto`,
 `--no-restore`, `--install-streamlink` (поставить/обновить Streamlink без окна),
 `--print-command <канал>` (показать командную строку streamlink с текущими настройками).
+
+## Лицензии
+
+Лицензия кода Twitch Multiview пока не выбрана автором. Лицензии используемых библиотек (Qt — LGPLv3,
+FFmpeg — LGPL, miniz — MIT, Streamlink — BSD-2 и др.) и способы пересборки — в
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
