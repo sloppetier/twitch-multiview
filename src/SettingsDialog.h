@@ -24,6 +24,7 @@ private:
     QWidget *buildStreamlinkPage();
     QWidget *buildProxyPage();
     QWidget *buildPlaybackPage();
+    QWidget *buildInterfacePage();
     ProxyConfig proxyFromUi() const;
     void updateProxyUi();
     void refreshStreamlinkInfo();
@@ -55,4 +56,6 @@ private:
     QCheckBox *m_autoReconnect = nullptr;
     QSpinBox *m_reconnectSec = nullptr;
     QCheckBox *m_autostart = nullptr;
+    // interface
+    QComboBox *m_language = nullptr;
 };

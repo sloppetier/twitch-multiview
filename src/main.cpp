@@ -1,5 +1,6 @@
 #include "AppPaths.h"
 #include "AppSettings.h"
+#include "I18n.h"
 #include "MainWindow.h"
 #include "StreamlinkInstaller.h"
 #include "StreamlinkManager.h"
@@ -106,20 +107,6 @@ void setupPlatformFallbacks()
     }
 }
 
-void installQtTranslations(QApplication &app)
-{
-    auto *tr = new QTranslator(&app);
-    const QString appDir = QCoreApplication::applicationDirPath();
-    for (const QString &dir : {QStringLiteral(":/translations"), QLibraryInfo::path(QLibraryInfo::TranslationsPath), appDir + QStringLiteral("/translations"),
-                               appDir + QStringLiteral("/../translations")}) {
-        if (tr->load(QLocale(QLocale::Russian), QStringLiteral("qtbase"), QStringLiteral("_"), dir)) {
-            app.installTranslator(tr);
-            return;
-        }
-    }
-    delete tr;
-}
-
 // Headless installer: TwitchMultiview --install-streamlink [-platform offscreen]
 int runHeadlessInstall(QApplication &app)
 {
@@ -185,8 +172,19 @@ int main(int argc, char *argv[])
     QCommandLineOption printCmdOpt(QStringLiteral("print-command"),
                                    QStringLiteral("Print the streamlink command line for a channel and exit."),
                                    QStringLiteral("channel"));
-    parser.addOptions({channelsOpt, layoutOpt, noRestoreOpt, installOpt, printCmdOpt});
+    QCommandLineOption langOpt(QStringLiteral("lang"),
+                               QStringLiteral("UI language for this run: system, or a code such as en, ru."),
+                               QStringLiteral("code"));
+    parser.addOptions({channelsOpt, layoutOpt, noRestoreOpt, installOpt, printCmdOpt, langOpt});
     parser.process(app);
+
+    // UI language: --lang > saved setting > system locale > English.
+    {
+        AppSettings langSettings;
+        langSettings.load();
+        const QString requested = parser.isSet(langOpt) ? parser.value(langOpt) : langSettings.language;
+        I18n::install(app, I18n::resolve(requested));
+    }
 
     setupPlatformFallbacks();
     if (parser.isSet(installOpt))
@@ -202,7 +200,6 @@ int main(int argc, char *argv[])
     }
 
     applyDarkPalette(app);
-    installQtTranslations(app);
 
     StartupOptions opts;
     if (parser.isSet(channelsOpt))

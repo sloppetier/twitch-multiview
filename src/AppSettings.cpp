@@ -16,6 +16,7 @@ void AppSettings::load()
     reconnectSeconds = qBound(5, s.value(QStringLiteral("playback/reconnectSeconds"), 30).toInt(), 600);
     autostartStreams = s.value(QStringLiteral("playback/autostart"), true).toBool();
     showTileControls = s.value(QStringLiteral("ui/showTileControls"), true).toBool();
+    language = s.value(QStringLiteral("ui/language"), QStringLiteral("system")).toString();
 }
 
 void AppSettings::save() const
@@ -33,4 +34,5 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("playback/reconnectSeconds"), reconnectSeconds);
     s.setValue(QStringLiteral("playback/autostart"), autostartStreams);
     s.setValue(QStringLiteral("ui/showTileControls"), showTileControls);
+    s.setValue(QStringLiteral("ui/language"), language);
 }

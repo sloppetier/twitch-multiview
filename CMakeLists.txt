@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(TwitchMultiview VERSION 1.0.0 LANGUAGES C CXX)
+project(TwitchMultiview VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,10 @@ set(CMAKE_AUTORCC ON)
 
 option(TMV_BUILD_TESTS "Build small self-tests (zip extraction, proxy url)" ON)
 option(TMV_STATIC "Fully static Linux build against a static Qt (see scripts/build-linux-static.sh)" OFF)
-set(TMV_QT_TRANSLATIONS_DIR "" CACHE PATH "Embed qtbase_ru.qm from this directory")
+# UI translations: every language <code> listed here needs translations/TwitchMultiview_<code>.ts
+# (English is the source language of the code and needs no file). See docs/TRANSLATING.md.
+set(TMV_LANGUAGES ru)
+set(TMV_QT_TRANSLATIONS_DIR "" CACHE PATH "Directory with Qt's own qtbase_<lang>.qm files to embed (auto-detected if empty)")
 set(TMV_FALLBACK_FONT "" CACHE FILEPATH "Embed this .ttf as a fallback font (used when the system has no fonts)")
 
 if(TMV_STATIC)
@@ -19,7 +22,7 @@ if(TMV_STATIC)
     set(CMAKE_LINK_SEARCH_END_STATIC ON)   # no trailing -Wl,-Bdynamic
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Network Multimedia MultimediaWidgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Network Multimedia MultimediaWidgets LinguistTools)
 
 # Small bundled zip reader (used on Windows to unpack the portable Streamlink build;
 # compiled on every platform so it is tested everywhere).
@@ -39,6 +42,7 @@ set(TMV_CORE_SOURCES
     src/AppSettings.cpp     src/AppSettings.h
     src/ZipExtractor.cpp    src/ZipExtractor.h
     src/ProcessGuard.cpp    src/ProcessGuard.h
+    src/I18n.cpp            src/I18n.h
     src/StreamlinkManager.cpp   src/StreamlinkManager.h
     src/StreamlinkInstaller.cpp src/StreamlinkInstaller.h
 )
@@ -68,10 +72,42 @@ if(WIN32)
     target_sources(TwitchMultiview PRIVATE resources/app.rc)
 endif()
 
-if(TMV_QT_TRANSLATIONS_DIR AND EXISTS "${TMV_QT_TRANSLATIONS_DIR}/qtbase_ru.qm")
-    set_source_files_properties("${TMV_QT_TRANSLATIONS_DIR}/qtbase_ru.qm" PROPERTIES QT_RESOURCE_ALIAS qtbase_ru.qm)
-    qt_add_resources(TwitchMultiview tmv_qt_translations PREFIX /translations
-        FILES "${TMV_QT_TRANSLATIONS_DIR}/qtbase_ru.qm")
+# --- translations ------------------------------------------------------------
+set(TMV_TS_FILES)
+foreach(lang IN LISTS TMV_LANGUAGES)
+    list(APPEND TMV_TS_FILES ${CMAKE_CURRENT_SOURCE_DIR}/translations/TwitchMultiview_${lang}.ts)
+endforeach()
+# lrelease -> :/i18n/TwitchMultiview_<lang>.qm inside the executable;
+# `cmake --build <dir> --target update_translations` refreshes the .ts files (lupdate).
+qt_add_translations(TwitchMultiview
+    TS_FILES ${TMV_TS_FILES}
+    SOURCE_TARGETS TwitchMultiview tmv_core
+    RESOURCE_PREFIX /i18n
+    INCLUDE_DIRECTORIES src)
+
+# Qt's own strings (standard buttons, file dialog): embed qtbase_<lang>.qm so the binary
+# stays self-contained. Missing files are skipped; the app also looks next to the exe.
+if(NOT TMV_QT_TRANSLATIONS_DIR)
+    foreach(cand "${QT6_INSTALL_PREFIX}/translations" "${QT6_INSTALL_PREFIX}/share/qt6/translations"
+                 "/usr/share/qt6/translations" "/usr/share/qt/translations")
+        if(EXISTS "${cand}")
+            set(TMV_QT_TRANSLATIONS_DIR "${cand}")
+            break()
+        endif()
+    endforeach()
+endif()
+set(_tmv_qtbase_qm)
+foreach(lang IN LISTS TMV_LANGUAGES)
+    if(TMV_QT_TRANSLATIONS_DIR AND EXISTS "${TMV_QT_TRANSLATIONS_DIR}/qtbase_${lang}.qm")
+        list(APPEND _tmv_qtbase_qm "${TMV_QT_TRANSLATIONS_DIR}/qtbase_${lang}.qm")
+        set_source_files_properties("${TMV_QT_TRANSLATIONS_DIR}/qtbase_${lang}.qm"
+            PROPERTIES QT_RESOURCE_ALIAS qtbase_${lang}.qm)
+    else()
+        message(STATUS "qtbase_${lang}.qm not found: Qt's own strings stay English unless it is next to the exe")
+    endif()
+endforeach()
+if(_tmv_qtbase_qm)
+    qt_add_resources(TwitchMultiview tmv_qt_translations PREFIX /translations FILES ${_tmv_qtbase_qm})
 endif()
 if(TMV_FALLBACK_FONT)
     set_source_files_properties("${TMV_FALLBACK_FONT}" PROPERTIES QT_RESOURCE_ALIAS fallback.ttf)

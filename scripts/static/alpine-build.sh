@@ -163,6 +163,11 @@ qt_module qtmultimedia -no-feature-gstreamer -feature-ffmpeg -feature-pulseaudio
 qt_module qtwayland -no-feature-wayland-egl -no-feature-wayland-brcm -no-feature-wayland-vulkan-server-buffer \
     -no-feature-wayland-drm-egl-server-buffer -no-feature-wayland-libhybris-egl-server-buffer -no-feature-wayland-dmabuf-server-buffer \
     -no-feature-wayland-server
+# only lrelease/lupdate (Qt Linguist command-line tools) - used to compile the app's .ts into embedded .qm
+qt_module qttools -feature-linguist -no-feature-assistant -no-feature-designer -no-feature-qdoc -no-feature-clang \
+    -no-feature-pixeltool -no-feature-distancefieldgenerator -no-feature-kmap2qmap -no-feature-qdbus -no-feature-qev \
+    -no-feature-qtattributionsscanner -no-feature-qtdiag -no-feature-qtplugininfo
+# needs lrelease from qttools above to produce qtbase_<lang>.qm (embedded into the app)
 qt_module qttranslations
 
 # ---- the application ------------------------------------------------------------

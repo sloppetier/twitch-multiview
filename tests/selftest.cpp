@@ -1,5 +1,6 @@
 // Small non-GUI checks: proxy URL building, quality fallbacks, channel parsing,
 // release asset selection and zip extraction (the Windows install path).
+#include "I18n.h"
 #include "ProxyConfig.h"
 #include "StreamlinkInstaller.h"
 #include "ZipExtractor.h"
@@ -37,6 +38,15 @@ int main(int argc, char **argv)
     p.remoteDns = false; p.user.clear(); p.password.clear(); p.host = "::1"; p.port = 1080;
     check(p.toUrl() == "socks5://[::1]:1080", "ipv6 socks5: " + p.toUrl());
     check(p.toNetworkProxy().type() == QNetworkProxy::Socks5Proxy, "QNetworkProxy type");
+
+    const QStringList langs{"en", "de", "pt_BR", "ru"};
+    check(I18n::matchLanguage({"ru-RU", "en-US"}, langs) == "ru", "language ru-RU -> ru");
+    check(I18n::matchLanguage({"pt-BR"}, langs) == "pt_BR", "language pt-BR -> pt_BR");
+    check(I18n::matchLanguage({"pt-PT", "en"}, QStringList{"en", "pt_BR"}) == "en", "language pt-PT unknown -> en");
+    check(I18n::matchLanguage({"fr-FR", "de-AT"}, langs) == "de", "language list order: fr unknown, de-AT -> de");
+    check(I18n::matchLanguage({"zh-Hans-CN"}, langs) == "en", "unknown locale -> English");
+    check(I18n::matchLanguage({}, langs) == "en", "empty list -> English");
+    check(I18n::displayName("en") == "English", "display name en");
 
     check(StreamlinkManager::normalizeChannel(" https://www.twitch.tv/Shroud?ref=x ") == "shroud", "channel from url");
     check(StreamlinkManager::normalizeChannel("twitch.tv/xqc/videos") == "xqc", "channel from short url");

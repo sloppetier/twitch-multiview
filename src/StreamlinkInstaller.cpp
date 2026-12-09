@@ -98,8 +98,7 @@ QString StreamlinkInstaller::pickAsset(const QStringList &names)
 void StreamlinkInstaller::start()
 {
     if (releasesApiUrl().isEmpty()) {
-        fail(QStringLiteral("Автоустановка Streamlink поддерживается только в Windows и Linux. "
-                            "Укажите путь к streamlink вручную."));
+        fail(tr("Automatic Streamlink installation is only supported on Windows and Linux. Specify the streamlink path manually."));
         return;
     }
     fetchRelease();
@@ -113,7 +112,7 @@ void StreamlinkInstaller::cancel()
         m_reply->abort();
     if (m_proc)
         m_proc->kill();
-    fail(QStringLiteral("Отменено пользователем"));
+    fail(tr("Cancelled by the user"));
 }
 
 void StreamlinkInstaller::fail(const QString &message)
@@ -130,7 +129,7 @@ void StreamlinkInstaller::fail(const QString &message)
 
 void StreamlinkInstaller::fetchRelease()
 {
-    emit status(QStringLiteral("Получение информации о последней версии…"));
+    emit status(tr("Getting information about the latest version…"));
     QNetworkRequest req{QUrl(releasesApiUrl())};
     req.setHeader(QNetworkRequest::UserAgentHeader, QByteArray(kUserAgent));
     req.setRawHeader("Accept", "application/vnd.github+json");
@@ -145,7 +144,7 @@ void StreamlinkInstaller::onReleaseReply()
     if (m_done)
         return;
     if (r->error() != QNetworkReply::NoError) {
-        fail(QStringLiteral("Не удалось получить список релизов: %1").arg(r->errorString()));
+        fail(tr("Failed to get the release list: %1").arg(r->errorString()));
         return;
     }
     const QJsonObject obj = QJsonDocument::fromJson(r->readAll()).object();
@@ -159,7 +158,7 @@ void StreamlinkInstaller::onReleaseReply()
     }
     m_assetName = pickAsset(names);
     if (m_assetName.isEmpty()) {
-        fail(QStringLiteral("В релизе %1 не найден подходящий файл для этой платформы").arg(m_tag));
+        fail(tr("Release %1 has no suitable file for this platform").arg(m_tag));
         return;
     }
     const QJsonObject a = byName.value(m_assetName);
@@ -173,10 +172,10 @@ void StreamlinkInstaller::startDownload(const QUrl &url, const QString &fileName
     QDir().mkpath(downloadPath());
     m_file.setFileName(downloadPath() + QLatin1Char('/') + fileName);
     if (!m_file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        fail(QStringLiteral("Не удалось создать файл: %1").arg(m_file.errorString()));
+        fail(tr("Failed to create file: %1").arg(m_file.errorString()));
         return;
     }
-    emit status(QStringLiteral("Загрузка Streamlink %1 (%2 МБ)…")
+    emit status(tr("Downloading Streamlink %1 (%2 MB)…")
                     .arg(m_tag)
                     .arg(size / 1048576.0, 0, 'f', 1));
     QNetworkRequest req(url);
@@ -200,7 +199,7 @@ void StreamlinkInstaller::onDownloadFinished()
     if (m_done)
         return;
     if (r->error() != QNetworkReply::NoError) {
-        fail(QStringLiteral("Ошибка загрузки: %1").arg(r->errorString()));
+        fail(tr("Download error: %1").arg(r->errorString()));
         return;
     }
     m_file.write(r->readAll());
@@ -216,7 +215,7 @@ void StreamlinkInstaller::installFromFile()
     const QString archive = m_file.fileName();
 
 #if defined(Q_OS_WIN)
-    emit status(QStringLiteral("Распаковка…"));
+    emit status(tr("Extracting…"));
     emit progress(0, 0);
     auto *error = new QString;
     QThread *t = QThread::create([archive, staging, error] {
@@ -241,7 +240,7 @@ void StreamlinkInstaller::installFromFile()
             if (found.isEmpty()) found = p;
         }
         if (found.isEmpty()) {
-            fail(QStringLiteral("streamlink.exe не найден в архиве"));
+            fail(tr("streamlink.exe not found in the archive"));
             return;
         }
         QDirIterator ff(staging, {QStringLiteral("ffmpeg.exe")}, QDir::Files, QDirIterator::Subdirectories);
@@ -250,14 +249,14 @@ void StreamlinkInstaller::installFromFile()
     });
     t->start();
 #elif defined(Q_OS_LINUX)
-    emit status(QStringLiteral("Распаковка AppImage…"));
+    emit status(tr("Extracting AppImage…"));
     emit progress(0, 0);
     // Keep the AppImage itself executable (useful if the user wants to run it directly)
     QFile::setPermissions(archive, QFile::permissions(archive) | QFile::ExeOwner | QFile::ExeUser
                                        | QFile::ExeGroup | QFile::ExeOther);
     const QString image = staging + QStringLiteral("/streamlink.AppImage");
     if (!QFile::rename(archive, image)) {
-        fail(QStringLiteral("Не удалось переместить AppImage"));
+        fail(tr("Failed to move the AppImage"));
         return;
     }
     // --appimage-extract is handled by the AppImage runtime itself and does not need FUSE.
@@ -292,13 +291,13 @@ void StreamlinkInstaller::installFromFile()
     m_proc->start(image, {QStringLiteral("--appimage-extract")});
 #else
     Q_UNUSED(archive);
-    fail(QStringLiteral("Платформа не поддерживается"));
+    fail(tr("Platform not supported"));
 #endif
 }
 
 void StreamlinkInstaller::verify(const QString &stagingDir, const QString &relExe)
 {
-    emit status(QStringLiteral("Проверка установленного Streamlink…"));
+    emit status(tr("Verifying the installed Streamlink…"));
     const QString exe = stagingDir + QLatin1Char('/') + relExe;
     auto *p = new QProcess(this);
     m_proc = p;
@@ -314,7 +313,7 @@ void StreamlinkInstaller::verify(const QString &stagingDir, const QString &relEx
             return;
         const QString out = QString::fromUtf8(p->readAll()).trimmed();
         if (st != QProcess::NormalExit || code != 0 || !out.contains(QLatin1String("streamlink"))) {
-            fail(QStringLiteral("Streamlink не запускается: %1").arg(out.isEmpty() ? p->errorString() : out));
+            fail(tr("Streamlink does not start: %1").arg(out.isEmpty() ? p->errorString() : out));
             return;
         }
         emit status(out);
@@ -322,7 +321,7 @@ void StreamlinkInstaller::verify(const QString &stagingDir, const QString &relEx
     });
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart && !m_done)
-            fail(QStringLiteral("Streamlink не запускается: %1").arg(p->errorString()));
+            fail(tr("Streamlink does not start: %1").arg(p->errorString()));
     });
     p->start(exe, {QStringLiteral("--version")});
 }
@@ -333,13 +332,12 @@ void StreamlinkInstaller::commit(const QString &stagingDir, const QString &relEx
     const QString oldDir = AppPaths::dataDir() + QStringLiteral("/streamlink.old");
     QDir(oldDir).removeRecursively();
     if (QFileInfo::exists(finalDir) && !QDir().rename(finalDir, oldDir)) {
-        fail(QStringLiteral("Не удалось заменить старую версию (возможно, она запущена). "
-                            "Остановите все трансляции и повторите."));
+        fail(tr("Failed to replace the old version (it may be running). Stop all streams and try again."));
         return;
     }
     if (!QDir().rename(stagingDir, finalDir)) {
         QDir().rename(oldDir, finalDir);
-        fail(QStringLiteral("Не удалось переместить новую версию в %1").arg(finalDir));
+        fail(tr("Failed to move the new version to %1").arg(finalDir));
         return;
     }
     QDir(oldDir).removeRecursively();
@@ -353,5 +351,5 @@ void StreamlinkInstaller::commit(const QString &stagingDir, const QString &relEx
     info.sync();
 
     m_done = true;
-    emit finished(true, QStringLiteral("Streamlink %1 установлен в %2").arg(m_tag, finalDir));
+    emit finished(true, tr("Streamlink %1 installed to %2").arg(m_tag, finalDir));
 }

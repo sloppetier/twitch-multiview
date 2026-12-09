@@ -36,14 +36,14 @@ const QList<LayoutManager::ModeInfo> &LayoutManager::modes()
 {
     static const QList<ModeInfo> list = {
         {Mode::Single,     QStringLiteral("1x1"),        QStringLiteral("1 × 1"),                    1},
-        {Mode::SideBySide, QStringLiteral("2x1"),        QStringLiteral("2 рядом (2 × 1)"),          2},
-        {Mode::Stacked,    QStringLiteral("1x2"),        QStringLiteral("2 друг над другом (1 × 2)"), 2},
-        {Mode::Grid2x2,    QStringLiteral("2x2"),        QStringLiteral("Сетка 2 × 2"),              4},
-        {Mode::Grid3x3,    QStringLiteral("3x3"),        QStringLiteral("Сетка 3 × 3"),              9},
-        {Mode::MainRight,  QStringLiteral("main-right"), QStringLiteral("Главная + справа"),         0},
-        {Mode::MainBottom, QStringLiteral("main-bottom"),QStringLiteral("Главная + снизу"),          0},
-        {Mode::MainCorner, QStringLiteral("main-corner"),QStringLiteral("Главная + справа и снизу"), 0},
-        {Mode::Auto,       QStringLiteral("auto"),       QStringLiteral("Авто-сетка"),               0},
+        {Mode::SideBySide, QStringLiteral("2x1"),        tr("2 side by side (2 × 1)"),          2},
+        {Mode::Stacked,    QStringLiteral("1x2"),        tr("2 stacked (1 × 2)"), 2},
+        {Mode::Grid2x2,    QStringLiteral("2x2"),        tr("Grid 2 × 2"),              4},
+        {Mode::Grid3x3,    QStringLiteral("3x3"),        tr("Grid 3 × 3"),              9},
+        {Mode::MainRight,  QStringLiteral("main-right"), tr("Main + right"),         0},
+        {Mode::MainBottom, QStringLiteral("main-bottom"),tr("Main + bottom"),          0},
+        {Mode::MainCorner, QStringLiteral("main-corner"),tr("Main + right and bottom"), 0},
+        {Mode::Auto,       QStringLiteral("auto"),       tr("Auto grid"),               0},
     };
     return list;
 }
@@ -279,10 +279,10 @@ void LayoutManager::paintEvent(QPaintEvent *e)
     p.setRenderHint(QPainter::Antialiasing);
     QPen pen(QColor(120, 120, 140), 1.5, Qt::DashLine);
     p.setPen(pen);
-    const QString text = QStringLiteral("Пустой слот\nдвойной клик — добавить канал");
+    const QString text = tr("Empty slot\ndouble-click to add a channel");
     if (m_tiles.isEmpty() && m_emptySlots.isEmpty()) {
         p.drawText(rect(), Qt::AlignCenter,
-                   QStringLiteral("Нет трансляций\nдвойной клик или «Добавить» на панели инструментов"));
+                   tr("No streams\ndouble-click here or use “Add” on the toolbar"));
         return;
     }
     for (const QRect &r : std::as_const(m_emptySlots)) {

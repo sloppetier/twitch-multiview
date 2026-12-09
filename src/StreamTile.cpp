@@ -92,29 +92,29 @@ StreamTile::StreamTile(StreamlinkManager *manager, AppSettings *settings, QWidge
     h->setSpacing(2);
 
     m_channelEdit = new QLineEdit(m_header);
-    m_channelEdit->setPlaceholderText(QStringLiteral("канал или ссылка twitch.tv/…"));
+    m_channelEdit->setPlaceholderText(tr("channel or twitch.tv/… link"));
     m_channelEdit->setClearButtonEnabled(true);
     m_channelEdit->setMinimumWidth(60);
 
     m_qualityBox = new QComboBox(m_header);
     m_qualityBox->setEditable(true);
     m_qualityBox->addItems(kDefaultQualities);
-    m_qualityBox->setToolTip(QStringLiteral("Качество (можно ввести своё, напр. 720p60,best)"));
+    m_qualityBox->setToolTip(tr("Quality (you can type your own, e.g. 720p60,best)"));
     m_qualityBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_qualityBox->setInsertPolicy(QComboBox::NoInsert);
     m_qualityBox->setCurrentText(settings->defaultQuality);
 
-    m_playBtn = makeButton(m_header, QStyle::SP_MediaPlay, QStringLiteral("Запустить / перезапустить (Enter)"));
-    m_muteBtn = makeButton(m_header, QStyle::SP_MediaVolume, QStringLiteral("Звук вкл/выкл (клик по видео — звук только этой плитки)"));
+    m_playBtn = makeButton(m_header, QStyle::SP_MediaPlay, tr("Start / restart (Enter)"));
+    m_muteBtn = makeButton(m_header, QStyle::SP_MediaVolume, tr("Sound on/off (clicking a video gives sound to that tile only)"));
     m_volumeSlider = new QSlider(Qt::Horizontal, m_header);
     m_volumeSlider->setRange(0, 100);
     m_volumeSlider->setValue(80);
     m_volumeSlider->setFixedWidth(70);
-    m_volumeSlider->setToolTip(QStringLiteral("Громкость"));
+    m_volumeSlider->setToolTip(tr("Volume"));
     m_volumeSlider->setFocusPolicy(Qt::NoFocus);
-    m_mainBtn = makeButton(m_header, QStyle::SP_ArrowUp, QStringLiteral("Сделать главной (первой)"));
-    m_fullBtn = makeButton(m_header, QStyle::SP_TitleBarMaxButton, QStringLiteral("Развернуть плитку (двойной клик по видео)"));
-    m_closeBtn = makeButton(m_header, QStyle::SP_TitleBarCloseButton, QStringLiteral("Закрыть плитку"));
+    m_mainBtn = makeButton(m_header, QStyle::SP_ArrowUp, tr("Make main (first)"));
+    m_fullBtn = makeButton(m_header, QStyle::SP_TitleBarMaxButton, tr("Expand tile (double-click on the video)"));
+    m_closeBtn = makeButton(m_header, QStyle::SP_TitleBarCloseButton, tr("Close tile"));
 
     h->addWidget(m_channelEdit, 1);
     h->addWidget(m_qualityBox);
@@ -131,7 +131,7 @@ StreamTile::StreamTile(StreamlinkManager *manager, AppSettings *settings, QWidge
     m_message->setObjectName(QStringLiteral("TileMessage"));
     m_message->setAlignment(Qt::AlignCenter);
     m_message->setWordWrap(true);
-    m_message->setText(QStringLiteral("Введите имя канала и нажмите Enter"));
+    m_message->setText(tr("Enter a channel name and press Enter"));
     if (SoftwareVideoWidget::preferred()) {
         m_softVideo = new SoftwareVideoWidget(m_stack);
         m_video = m_softVideo;
@@ -309,13 +309,13 @@ void StreamTile::setState(State s, const QString &text)
     m_state = s;
     QString status;
     switch (s) {
-    case State::Idle:      status = QStringLiteral("Остановлено"); break;
-    case State::Starting:  status = QStringLiteral("Запуск streamlink…"); break;
-    case State::Buffering: status = QStringLiteral("Буферизация…"); break;
-    case State::Playing:   status = QStringLiteral("В эфире"); break;
-    case State::Offline:   status = QStringLiteral("Оффлайн"); break;
-    case State::Error:     status = QStringLiteral("Ошибка"); break;
-    case State::Suspended: status = QStringLiteral("Скрыта раскладкой (остановлена)"); break;
+    case State::Idle:      status = tr("Stopped"); break;
+    case State::Starting:  status = tr("Starting streamlink…"); break;
+    case State::Buffering: status = tr("Buffering…"); break;
+    case State::Playing:   status = tr("Live"); break;
+    case State::Offline:   status = tr("Offline"); break;
+    case State::Error:     status = tr("Error"); break;
+    case State::Suspended: status = tr("Hidden by the layout (stopped)"); break;
     }
     if (!text.isEmpty())
         status += QStringLiteral(" — ") + text;
@@ -325,7 +325,7 @@ void StreamTile::setState(State s, const QString &text)
     if (s == State::Playing || s == State::Buffering) {
         m_stack->setCurrentWidget(m_video);
     } else {
-        QString msg = channel().isEmpty() ? QStringLiteral("Введите имя канала и нажмите Enter")
+        QString msg = channel().isEmpty() ? tr("Enter a channel name and press Enter")
                                           : QStringLiteral("%1\n%2").arg(channel(), status);
         m_message->setText(msg);
         m_stack->setCurrentWidget(m_message);
@@ -410,13 +410,13 @@ void StreamTile::start()
     m_channelEdit->setText(ch);
     const QString exe = m_manager->executable();
     if (exe.isEmpty()) {
-        setState(State::Error, QStringLiteral("Streamlink не установлен"));
+        setState(State::Error, tr("Streamlink is not installed"));
         emit streamlinkMissing();
         return;
     }
 
     const QStringList args = m_manager->buildStreamArgs(ch, quality());
-    log(QStringLiteral("запуск: %1").arg(m_manager->describeCommand(args)));
+    log(tr("start: %1").arg(m_manager->describeCommand(args)));
 
     auto *p = new QProcess(this);
     m_proc = p;
@@ -446,25 +446,25 @@ void StreamTile::start()
             if (r != m_remux || !m_proc)
                 return;
             // ffmpeg died while streamlink still runs: restart the pipeline
-            log(QStringLiteral("ffmpeg завершился (код %1)").arg(code));
-            m_lastError = QStringLiteral("ошибка ffmpeg (код %1)").arg(code);
+            log(tr("ffmpeg exited (code %1)").arg(code));
+            m_lastError = tr("ffmpeg error (code %1)").arg(code);
             ProcessGuard::terminateTree(m_proc); // -> onProcessFinished handles retry
         });
         ProcessGuard::prepare(r);
         r->start(ffmpeg, StreamlinkManager::remuxArgs());
         ProcessGuard::attach(r);
-        log(QStringLiteral("ремукс: %1").arg(StreamlinkManager::quoteCommand(ffmpeg, StreamlinkManager::remuxArgs())));
+        log(tr("remux: %1").arg(StreamlinkManager::quoteCommand(ffmpeg, StreamlinkManager::remuxArgs())));
         videoSource = r;
     } else {
-        log(QStringLiteral("ffmpeg не найден — потоки в формате fMP4 могут не воспроизводиться"));
+        log(tr("ffmpeg not found — fMP4 streams may not play"));
     }
     connect(videoSource, &QProcess::readyReadStandardOutput, this, &StreamTile::handleStreamData);
     connect(p, &QProcess::readyReadStandardError, this, &StreamTile::handleLogOutput);
     connect(p, &QProcess::finished, this, &StreamTile::onProcessFinished);
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart && p == m_proc) {
-            log(QStringLiteral("не удалось запустить streamlink: %1").arg(p->errorString()));
-            setState(State::Error, QStringLiteral("не удалось запустить streamlink"));
+            log(tr("failed to start streamlink: %1").arg(p->errorString()));
+            setState(State::Error, tr("failed to start streamlink"));
         }
     });
     ProcessGuard::prepare(p);
@@ -530,7 +530,7 @@ void StreamTile::handleLine(const QString &line)
         m_qualityBox->clear();
         m_qualityBox->addItems(items);
         m_qualityBox->setCurrentText(current);
-        m_qualityBox->setToolTip(QStringLiteral("Доступно: %1").arg(real.join(QStringLiteral(", "))));
+        m_qualityBox->setToolTip(tr("Available: %1").arg(real.join(QStringLiteral(", "))));
         return;
     }
     if (line.startsWith(QLatin1String("error:"), Qt::CaseInsensitive)
@@ -549,22 +549,22 @@ void StreamTile::onProcessFinished(int code, QProcess::ExitStatus status)
     const bool hadVideo = m_buffer && m_buffer->totalReceived() > 0;
     detachPlayer();
     killProcess(); // also stops ffmpeg
-    log(QStringLiteral("streamlink завершился (код %1)").arg(code));
+    log(tr("streamlink exited (code %1)").arg(code));
     m_failures = hadVideo ? 0 : m_failures + 1;
 
     const bool offline = m_lastError.contains(QLatin1String("No playable streams"), Qt::CaseInsensitive)
         || m_lastError.contains(QLatin1String("offline"), Qt::CaseInsensitive);
     if (offline) {
-        setState(State::Offline, QStringLiteral("канал не в эфире"));
+        setState(State::Offline, tr("channel is offline"));
         if (m_settings->autoReconnect)
-            scheduleRetry(m_settings->reconnectSeconds, QStringLiteral("канал оффлайн"));
+            scheduleRetry(m_settings->reconnectSeconds, tr("channel offline"));
     } else {
-        setState(State::Error, m_lastError.isEmpty() ? QStringLiteral("streamlink завершился (код %1)").arg(code)
+        setState(State::Error, m_lastError.isEmpty() ? tr("streamlink exited (code %1)").arg(code)
                                                      : m_lastError);
         if (m_settings->autoReconnect) {
             // stream dropped after playing -> reconnect fast; repeated failures -> back off
             const int delay = hadVideo ? 2 : qMin(m_settings->reconnectSeconds, 5 * m_failures);
-            scheduleRetry(qMax(2, delay), hadVideo ? QStringLiteral("поток прервался") : QStringLiteral("ошибка"));
+            scheduleRetry(qMax(2, delay), hadVideo ? tr("stream interrupted") : tr("error"));
         }
     }
 }
@@ -573,8 +573,8 @@ void StreamTile::scheduleRetry(int seconds, const QString &why)
 {
     m_retryTimer.start(seconds * 1000);
     m_statusLabel->setText(m_statusLabel->text()
-                           + QStringLiteral(" · повтор через %1 с").arg(seconds));
-    log(QStringLiteral("%1, повтор через %2 с").arg(why).arg(seconds));
+                           + tr(" · retry in %1 s").arg(seconds));
+    log(tr("%1, retry in %2 s").arg(why).arg(seconds));
 }
 
 void StreamTile::onMediaStatus(QMediaPlayer::MediaStatus status)
@@ -598,12 +598,12 @@ void StreamTile::onMediaStatus(QMediaPlayer::MediaStatus status)
         // still alive: restart the whole pipeline. If streamlink exits by itself,
         // onProcessFinished() handles it instead.
         if (m_proc && m_proc->state() == QProcess::Running) {
-            log(status == QMediaPlayer::EndOfMedia ? QStringLiteral("поток остановился, перезапуск")
-                                                   : QStringLiteral("плеер не смог открыть поток, перезапуск"));
+            log(status == QMediaPlayer::EndOfMedia ? tr("stream stopped, restarting")
+                                                   : tr("player could not open the stream, restarting"));
             QTimer::singleShot(0, this, [this] {
                 ++m_failures;
                 if (m_settings->autoReconnect)
-                    scheduleRetry(qMin(30, 2 * m_failures), QStringLiteral("перезапуск"));
+                    scheduleRetry(qMin(30, 2 * m_failures), tr("restart"));
                 else
                     stop();
             });
@@ -618,7 +618,7 @@ void StreamTile::onPlayerError(QMediaPlayer::Error error, const QString &text)
 {
     if (error == QMediaPlayer::NoError || !m_playerAttached)
         return;
-    log(QStringLiteral("ошибка плеера: %1").arg(text));
+    log(tr("player error: %1").arg(text));
     m_lastError = text;
 }
 

@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "ZipExtractor.h"
 
 #include <QDir>
@@ -25,16 +26,16 @@ bool ZipExtractor::extractAll(const QString &zipPath, const QString &destDir, QS
     // Read through QFile so non-ASCII Windows paths work (miniz uses fopen()).
     QFile in(zipPath);
     if (!in.open(QIODevice::ReadOnly))
-        return fail(QStringLiteral("Не удалось открыть архив: %1").arg(in.errorString()));
+        return fail(QCoreApplication::translate("ZipExtractor", "Failed to open the archive: %1").arg(in.errorString()));
     const qint64 size = in.size();
     uchar *mapped = in.map(0, size);
     if (!mapped)
-        return fail(QStringLiteral("Не удалось прочитать архив"));
+        return fail(QCoreApplication::translate("ZipExtractor", "Failed to read the archive"));
 
     mz_zip_archive zip;
     memset(&zip, 0, sizeof(zip));
     if (!mz_zip_reader_init_mem(&zip, mapped, static_cast<size_t>(size), 0))
-        return fail(QStringLiteral("Повреждённый zip-архив"));
+        return fail(QCoreApplication::translate("ZipExtractor", "Corrupted zip archive"));
 
     const QDir root(destDir);
     const QString rootAbs = QDir::cleanPath(root.absolutePath());
@@ -43,14 +44,14 @@ bool ZipExtractor::extractAll(const QString &zipPath, const QString &destDir, QS
     for (mz_uint i = 0; i < count && ok; ++i) {
         mz_zip_archive_file_stat st;
         if (!mz_zip_reader_file_stat(&zip, i, &st)) {
-            ok = fail(QStringLiteral("Ошибка чтения записи %1").arg(i));
+            ok = fail(QCoreApplication::translate("ZipExtractor", "Failed to read entry %1").arg(i));
             break;
         }
         const QString name = QString::fromUtf8(st.m_filename).replace(QLatin1Char('\\'), QLatin1Char('/'));
         const QString target = QDir::cleanPath(rootAbs + QLatin1Char('/') + name);
         if (name.startsWith(QLatin1Char('/')) || name.contains(QLatin1String(":"))
             || !target.startsWith(rootAbs + QLatin1Char('/'))) {
-            ok = fail(QStringLiteral("Небезопасный путь в архиве: %1").arg(name));
+            ok = fail(QCoreApplication::translate("ZipExtractor", "Unsafe path in the archive: %1").arg(name));
             break;
         }
         if (mz_zip_reader_is_file_a_directory(&zip, i)) {
@@ -60,11 +61,11 @@ bool ZipExtractor::extractAll(const QString &zipPath, const QString &destDir, QS
         QDir().mkpath(QFileInfo(target).absolutePath());
         QFile out(target);
         if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            ok = fail(QStringLiteral("Не удалось создать %1: %2").arg(target, out.errorString()));
+            ok = fail(QCoreApplication::translate("ZipExtractor", "Failed to create %1: %2").arg(target, out.errorString()));
             break;
         }
         if (!mz_zip_reader_extract_to_callback(&zip, i, writeToQFile, &out, 0)) {
-            ok = fail(QStringLiteral("Ошибка распаковки %1").arg(name));
+            ok = fail(QCoreApplication::translate("ZipExtractor", "Failed to extract %1").arg(name));
             break;
         }
         out.close();

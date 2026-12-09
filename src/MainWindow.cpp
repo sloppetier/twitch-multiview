@@ -30,7 +30,7 @@ MainWindow::MainWindow(const StartupOptions &opts, QWidget *parent) : QMainWindo
 {
     m_settings.load();
     m_manager = new StreamlinkManager(&m_settings, this);
-    setWindowTitle(QStringLiteral("Twitch Multiview — мультипросмотр"));
+    setWindowTitle(tr("Twitch Multiview — multi-stream viewer"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/app.png")));
     buildUi();
     buildActions();
@@ -57,7 +57,7 @@ void MainWindow::buildUi()
     m_log->setReadOnly(true);
     m_log->setMaximumBlockCount(5000);
     m_log->setFont(QFont(QStringLiteral("monospace"), 9));
-    m_logDock = new QDockWidget(QStringLiteral("Журнал"), this);
+    m_logDock = new QDockWidget(tr("Log"), this);
     m_logDock->setObjectName(QStringLiteral("LogDock"));
     m_logDock->setWidget(m_log);
     addDockWidget(Qt::BottomDockWidgetArea, m_logDock);
@@ -72,19 +72,19 @@ void MainWindow::buildActions()
     QStyle *st = style();
 
     // ---- toolbar ----
-    auto *tb = addToolBar(QStringLiteral("Панель"));
+    auto *tb = addToolBar(tr("Toolbar"));
     tb->setObjectName(QStringLiteral("MainToolbar"));
     tb->setMovable(false);
     tb->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 
     m_addEdit = new QLineEdit(tb);
-    m_addEdit->setPlaceholderText(QStringLiteral("канал(ы): name1, name2 …"));
+    m_addEdit->setPlaceholderText(tr("channel(s): name1, name2 …"));
     m_addEdit->setClearButtonEnabled(true);
     m_addEdit->setMaximumWidth(320);
     tb->addWidget(m_addEdit);
-    auto *addAct = tb->addAction(st->standardIcon(QStyle::SP_FileDialogNewFolder), QStringLiteral("Добавить"));
+    auto *addAct = tb->addAction(st->standardIcon(QStyle::SP_FileDialogNewFolder), tr("Add"));
     addAct->setShortcut(QKeySequence::New);
-    addAct->setToolTip(QStringLiteral("Добавить плитку (Ctrl+N). Можно ввести несколько каналов через запятую"));
+    addAct->setToolTip(tr("Add a tile (Ctrl+N). You can enter several channels separated by commas"));
     auto addFromEdit = [this] {
         const QStringList parts = m_addEdit->text().split(QRegularExpression(QStringLiteral("[,;\\s]+")),
                                                           Qt::SkipEmptyParts);
@@ -100,7 +100,7 @@ void MainWindow::buildActions()
     connect(m_addEdit, &QLineEdit::returnPressed, this, addFromEdit);
     tb->addSeparator();
 
-    tb->addWidget(new QLabel(QStringLiteral(" Раскладка: "), tb));
+    tb->addWidget(new QLabel(tr(" Layout: "), tb));
     m_layoutBox = new QComboBox(tb);
     for (const auto &mi : LayoutManager::modes())
         m_layoutBox->addItem(mi.title, int(mi.mode));
@@ -110,36 +110,36 @@ void MainWindow::buildActions()
     });
     tb->addSeparator();
 
-    auto *reloadAll = tb->addAction(st->standardIcon(QStyle::SP_BrowserReload), QStringLiteral("Перезапустить все"));
+    auto *reloadAll = tb->addAction(st->standardIcon(QStyle::SP_BrowserReload), tr("Restart all"));
     reloadAll->setShortcut(QKeySequence(Qt::Key_F5));
     connect(reloadAll, &QAction::triggered, this, [this] {
         for (StreamTile *t : m_area->tiles())
             if (!t->channel().isEmpty() && !t->isSuspended())
                 t->start();
     });
-    auto *stopAll = tb->addAction(st->standardIcon(QStyle::SP_MediaStop), QStringLiteral("Стоп"));
-    stopAll->setToolTip(QStringLiteral("Остановить все трансляции"));
+    auto *stopAll = tb->addAction(st->standardIcon(QStyle::SP_MediaStop), tr("Stop"));
+    stopAll->setToolTip(tr("Stop all streams"));
     connect(stopAll, &QAction::triggered, this, [this] {
         for (StreamTile *t : m_area->tiles())
             t->stop();
     });
-    m_fullscreenAction = tb->addAction(st->standardIcon(QStyle::SP_TitleBarMaxButton), QStringLiteral("Полный экран"));
+    m_fullscreenAction = tb->addAction(st->standardIcon(QStyle::SP_TitleBarMaxButton), tr("Full screen"));
     m_fullscreenAction->setShortcut(QKeySequence(Qt::Key_F11));
     connect(m_fullscreenAction, &QAction::triggered, this, &MainWindow::toggleFullscreen);
-    auto *settingsAct = tb->addAction(st->standardIcon(QStyle::SP_FileDialogDetailedView), QStringLiteral("Настройки"));
+    auto *settingsAct = tb->addAction(st->standardIcon(QStyle::SP_FileDialogDetailedView), tr("Settings"));
     settingsAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
     connect(settingsAct, &QAction::triggered, this, &MainWindow::openSettings);
 
     // ---- menus ----
-    auto *fileMenu = menuBar()->addMenu(QStringLiteral("&Файл"));
+    auto *fileMenu = menuBar()->addMenu(tr("&File"));
     fileMenu->addAction(addAct);
     fileMenu->addAction(settingsAct);
     fileMenu->addSeparator();
-    auto *quit = fileMenu->addAction(QStringLiteral("Выход"));
+    auto *quit = fileMenu->addAction(tr("Quit"));
     quit->setShortcut(QKeySequence::Quit);
     connect(quit, &QAction::triggered, this, &QWidget::close);
 
-    auto *viewMenu = menuBar()->addMenu(QStringLiteral("&Вид"));
+    auto *viewMenu = menuBar()->addMenu(tr("&View"));
     m_layoutGroup = new QActionGroup(this);
     int n = 1;
     for (const auto &mi : LayoutManager::modes()) {
@@ -152,22 +152,22 @@ void MainWindow::buildActions()
     }
     viewMenu->addSeparator();
     viewMenu->addAction(m_fullscreenAction);
-    m_tileControlsAction = viewMenu->addAction(QStringLiteral("Панели управления на плитках"));
+    m_tileControlsAction = viewMenu->addAction(tr("Tile control bars"));
     m_tileControlsAction->setCheckable(true);
     m_tileControlsAction->setChecked(m_settings.showTileControls);
     m_tileControlsAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_H));
     connect(m_tileControlsAction, &QAction::toggled, this, &MainWindow::setTileControlsVisible);
     QAction *logAct = m_logDock->toggleViewAction();
-    logAct->setText(QStringLiteral("Журнал streamlink"));
+    logAct->setText(tr("Streamlink log"));
     logAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
     viewMenu->addAction(logAct);
     viewMenu->addAction(reloadAll);
     viewMenu->addAction(stopAll);
 
     auto *slMenu = menuBar()->addMenu(QStringLiteral("&Streamlink"));
-    auto *installAct = slMenu->addAction(QStringLiteral("Установить / обновить Streamlink"));
+    auto *installAct = slMenu->addAction(tr("Install / update Streamlink"));
     connect(installAct, &QAction::triggered, this, [this] { runInstaller(m_settings.proxy); });
-    auto *slSettings = slMenu->addAction(QStringLiteral("Путь и параметры…"));
+    auto *slSettings = slMenu->addAction(tr("Path and options…"));
     connect(slSettings, &QAction::triggered, this, &MainWindow::openSettings);
 
     // Window-level copies so keyboard shortcuts keep working in fullscreen,
@@ -175,19 +175,11 @@ void MainWindow::buildActions()
     addActions({addAct, reloadAll, stopAll, m_fullscreenAction, settingsAct, m_tileControlsAction, logAct, quit});
     addActions(m_layoutGroup->actions());
 
-    auto *helpMenu = menuBar()->addMenu(QStringLiteral("&Справка"));
-    auto *about = helpMenu->addAction(QStringLiteral("О программе"));
+    auto *helpMenu = menuBar()->addMenu(tr("&Help"));
+    auto *about = helpMenu->addAction(tr("About"));
     connect(about, &QAction::triggered, this, [this] {
-        QMessageBox::about(this, QStringLiteral("О программе"),
-            QStringLiteral("<b>Twitch Multiview %1</b><br>Мультипросмотр Twitch на Qt %2 + Streamlink.<br><br>"
-                           "<b>Управление:</b><br>"
-                           "клик по видео — звук только этой плитки; в раскладках «Главная + …» — "
-                           "маленькая плитка меняется местами с главной (звук переходит к главной)<br>"
-                           "двойной клик — развернуть плитку на весь экран<br>"
-                           "средняя кнопка — сделать плитку главной<br>"
-                           "Ctrl+1…9 — раскладки, F11 — полный экран, Esc — выход из полноэкранного режима<br>"
-                           "Ctrl+H — скрыть панели плиток, Ctrl+L — журнал, F5 — перезапустить все<br><br>"
-                           "Данные: %3")
+        QMessageBox::about(this, tr("About"),
+            tr("<b>Twitch Multiview %1</b><br>Multi-stream Twitch viewer built with Qt %2 + Streamlink.<br><br><b>Controls:</b><br>click on a video — sound only from that tile; in the “Main + …” layouts a small tile swaps places with the main one (the sound follows the main stream)<br>double-click — expand the tile to full screen<br>middle button — make the tile the main one<br>Ctrl+1…9 — layouts, F11 — full screen, Esc — leave full screen<br>Ctrl+H — hide tile control bars, Ctrl+L — log, F5 — restart all<br><br>Data: %3")
                 .arg(QStringLiteral(TMV_VERSION), QString::fromLatin1(qVersion()), AppPaths::dataDir()));
     });
 }
@@ -383,13 +375,16 @@ void MainWindow::openSettings()
         || old.twitchLowLatency != m_settings.twitchLowLatency || old.extraArgs != m_settings.extraArgs
         || old.remuxWithFfmpeg != m_settings.remuxWithFfmpeg || old.customFfmpegPath != m_settings.customFfmpegPath;
     if (restartNeeded) {
-        appendLog(QStringLiteral("настройки streamlink изменены, перезапуск активных плиток"));
+        appendLog(tr("streamlink settings changed, restarting active tiles"));
         for (StreamTile *t : m_area->tiles())
             if (t->isActive())
                 t->start();
     }
     if (m_settings.exclusiveAudio && m_audioTile)
         giveAudioFocus(m_audioTile);
+    if (old.language != m_settings.language)
+        QMessageBox::information(this, tr("Language"),
+                                 tr("The language will change after you restart the application."));
 }
 
 void MainWindow::runInstaller(const ProxyConfig &proxy)
@@ -405,7 +400,7 @@ void MainWindow::runInstaller(const ProxyConfig &proxy)
     }
     InstallDialog dlg(proxy, QApplication::activeModalWidget() ? QApplication::activeModalWidget() : this);
     dlg.exec();
-    appendLog(QStringLiteral("установка streamlink: %1").arg(dlg.resultMessage()));
+    appendLog(tr("streamlink installation: %1").arg(dlg.resultMessage()));
     if (dlg.succeeded())
         m_manager->notifyInstalled();
     for (StreamTile *t : std::as_const(wereActive))
@@ -423,19 +418,18 @@ void MainWindow::offerInstallIfMissing()
     m_installPromptShown = true;
     QString text;
     if (m_manager->usesCustomPath())
-        text = QStringLiteral("Указанный путь к streamlink не найден:\n%1\n\n").arg(m_settings.customStreamlinkPath);
-    text += QStringLiteral("Для просмотра нужен Streamlink. Скачать портативную версию (~%1 МБ) "
-                           "в папку приложения?\n\nPython и права администратора не требуются.")
+        text = tr("The specified streamlink path was not found:\n%1\n\n").arg(m_settings.customStreamlinkPath);
+    text += tr("Streamlink is required for playback. Download the portable version (~%1 MB) into the application folder?\n\nPython and administrator rights are not needed.")
 #ifdef Q_OS_WIN
                 .arg(85);
 #else
                 .arg(90);
 #endif
-    QMessageBox box(QMessageBox::Question, QStringLiteral("Streamlink не найден"), text,
+    QMessageBox box(QMessageBox::Question, tr("Streamlink not found"), text,
                     QMessageBox::NoButton, this);
-    QPushButton *yes = box.addButton(QStringLiteral("Скачать и установить"), QMessageBox::AcceptRole);
-    QPushButton *settings = box.addButton(QStringLiteral("Настройки (прокси / путь)"), QMessageBox::ActionRole);
-    box.addButton(QStringLiteral("Позже"), QMessageBox::RejectRole);
+    QPushButton *yes = box.addButton(tr("Download and install"), QMessageBox::AcceptRole);
+    QPushButton *settings = box.addButton(tr("Settings (proxy / path)"), QMessageBox::ActionRole);
+    box.addButton(tr("Later"), QMessageBox::RejectRole);
     box.exec();
     if (box.clickedButton() == yes) {
         if (m_manager->usesCustomPath()) {
@@ -462,18 +456,18 @@ void MainWindow::updateStatus()
     int hidden = 0;
     for (StreamTile *t : m_area->tiles())
         (t->isSuspended() ? hidden : visible)++;
-    QString s = QStringLiteral("Плиток: %1").arg(visible);
+    QString s = tr("Tiles: %1").arg(visible);
     if (hidden)
-        s += QStringLiteral(" (+%1 не помещаются в раскладку и остановлены)").arg(hidden);
+        s += tr(" (+%1 do not fit in the layout and are stopped)").arg(hidden);
     const QString exe = m_manager->executable();
     if (exe.isEmpty())
-        s += QStringLiteral("  ·  Streamlink: не установлен");
+        s += tr("  ·  Streamlink: not installed");
     else if (m_manager->usesCustomPath())
         s += QStringLiteral("  ·  Streamlink: %1").arg(exe);
     else
         s += QStringLiteral("  ·  Streamlink %1").arg(m_manager->managedVersion());
     if (m_settings.proxy.isEnabled())
-        s += QStringLiteral("  ·  Прокси: %1").arg(m_settings.proxy.toUrl(true));
+        s += tr("  ·  Proxy: %1").arg(m_settings.proxy.toUrl(true));
     m_statusInfo->setText(s);
 }
 

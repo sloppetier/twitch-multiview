@@ -6,7 +6,7 @@
 #
 # Everything is built inside Alpine Linux by scripts/static/alpine-build.sh:
 # libXau, xcb-util*, libpulse, FFmpeg (minimal), Qt 6 (qtbase/qtshadertools/qtmultimedia/
-# qtwayland/qttranslations) as static libraries, then TwitchMultiview itself.
+# qtwayland/qttranslations/qttools[lrelease]) as static libraries, then TwitchMultiview itself.
 # The first run takes ~1-2 hours on 8 cores; later runs only rebuild the application.
 # Cache: build-static/ (safe to delete). Result: dist/TwitchMultiview-<ver>-linux-x86_64-static.tar.gz
 set -euo pipefail

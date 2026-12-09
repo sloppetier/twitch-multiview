@@ -1,227 +1,242 @@
-# Twitch Multiview — мультипросмотр Twitch на Qt 6 + Streamlink
+# Twitch Multiview — multi-stream Twitch viewer on Qt 6 + Streamlink
 
-Десктопное приложение (Windows / Linux) для одновременного просмотра нескольких трансляций Twitch.
-Чистый Qt 6 Widgets / C++17, без Electron и без Python внутри приложения. Streamlink приложение
-скачивает и ставит **само, в свою папку** (официальные портативные сборки, Python на компьютере не нужен).
+🇬🇧 **English** · 🇷🇺 [Русский](README.ru.md)
 
-## Скачать
+A desktop application (Windows / Linux) for watching several Twitch streams at once.
+Pure Qt 6 Widgets / C++17 — no Electron, no Python inside the application. The app downloads and installs
+Streamlink **by itself, into its own folder** (official portable builds; you don't need Python).
 
-Готовые сборки — на странице [Releases](https://github.com/sloppetier/twitch-multiview/releases).
+## Download
 
-| Файл | Для чего | Streamlink |
+Ready-made builds are on the [Releases](https://github.com/sloppetier/twitch-multiview/releases) page.
+
+| File | For whom | Streamlink |
 |---|---|---|
-| `TwitchMultiview-<версия>-windows-x64-portable.zip` | **Windows 10/11 x64**, распаковать и запустить `TwitchMultiview.exe` (портативно, данные в `data/`) | скачается приложением при первом запуске (~85 МБ) |
-| `TwitchMultiview-<версия>-windows-x64-full.zip` | то же, но **работает сразу и без интернета для установки** | уже лежит в `data/streamlink` |
-| `TwitchMultiview-<версия>-x86_64.AppImage` | **Linux, обычный десктоп** (X11/Wayland), вывод видео на GPU, нужен glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch) | скачается приложением |
-| `TwitchMultiview-<версия>-linux-x86_64-static.tar.gz` | **Linux на чём угодно** (старые дистрибутивы, Alpine, минимальные системы): один статический файл, не зависит от glibc и системных библиотек; видео рисуется на CPU, звук — PulseAudio/PipeWire | скачается приложением (нужен glibc ≥ 2.28) или системный `streamlink` + `ffmpeg` (укажите путь в настройках) |
-| `TwitchMultiview-<версия>-linux-x86_64-static-full.tar.gz` | то же + Streamlink внутри, готово к работе без загрузки | уже в `data/streamlink` (нужен glibc ≥ 2.28) |
-| `SHA256SUMS.txt` | контрольные суммы всех файлов: `sha256sum -c SHA256SUMS.txt` | |
+| `TwitchMultiview-<version>-windows-x64-portable.zip` | **Windows 10/11 x64** — unzip and run `TwitchMultiview.exe` (portable, data in `data/`) | downloaded by the app on first run (~85 MB) |
+| `TwitchMultiview-<version>-windows-x64-full.zip` | the same, **works right away, nothing to download** | already in `data/streamlink` |
+| `TwitchMultiview-<version>-x86_64.AppImage` | **Linux desktop** (X11/Wayland), GPU video output, needs glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch) | downloaded by the app |
+| `TwitchMultiview-<version>-linux-x86_64-static.tar.gz` | **Linux, anything** (old distributions, Alpine, minimal systems): one static file with no dependency on glibc or system libraries; video is drawn on the CPU, sound via PulseAudio/PipeWire | downloaded by the app (needs glibc ≥ 2.28) or a system `streamlink` + `ffmpeg` (set the path in Settings) |
+| `TwitchMultiview-<version>-linux-x86_64-static-full.tar.gz` | the same + Streamlink inside, ready without downloading | already in `data/streamlink` (needs glibc ≥ 2.28) |
+| `SHA256SUMS.txt` | checksums of all files: `sha256sum -c SHA256SUMS.txt` | |
 
-Как выбрать: Windows → *portable* или *full*; современный Linux с видеокартой → AppImage; всё остальное → *static*.
-Сторонние компоненты и их лицензии: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+How to choose: Windows → *portable* or *full*; modern Linux with a GPU → AppImage; everything else → *static*.
+Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Возможности
+## Features
 
-* **Плитки-трансляции**: поле канала (имя или ссылка `twitch.tv/...`), выбор качества
-  (`best`, `1080p60`, `720p60`, `720p`, `480p`, …, `audio_only`; после запуска список заменяется
-  реальными вариантами канала), звук вкл/выкл, громкость, перезапуск, «сделать главной», развернуть, закрыть.
-* **Звук только у одной плитки** (опционально): клик по видео переключает звук на эту плитку,
-  активная плитка подсвечивается фиолетовой рамкой.
-* **Раскладки** (меню «Вид», Ctrl+1…9, или список на панели): 1×1, 2 рядом (2×1), 2 друг над другом (1×2),
-  сетка 2×2, сетка 3×3, «главная + справа», «главная + снизу», **«главная + справа и снизу»**, авто-сетка
-  (подбирает число колонок под количество потоков и форму окна).
-* **«Главная + справа и снизу»** (Ctrl+8): большая главная трансляция в левом верхнем углу, маленькие —
-  колонкой справа и рядом снизу (буква «Г»). Сетка k×k, главная занимает (k−1)×(k−1): до 6 потоков — 3×3
-  (5 маленьких), до 8 — 4×4 (7 маленьких), до 10 — 5×5 и т. д. Сначала заполняется правая колонка, затем
-  нижний ряд (справа налево); пока нижний ряд пуст, главная занимает всю высоту.
-* **Смена главной по клику**: во всех раскладках «Главная + …» клик по маленькой плитке меняет её местами
-  с главной. Потоки не перезапускаются (виджеты только перемещаются), **звук переходит к новой главной**
-  (при включённом «звук только у одной плитки» остальные заглушаются). Клик по самой главной — просто
-  звук ей. Средняя кнопка мыши / кнопка ↑ на плитке делают то же самое. При смене раскладки видео не перезапускается; плитки, которые не
-  помещаются в раскладку, останавливаются и сами запускаются, когда снова становятся видимыми.
-  Двойной клик по пустому слоту — добавить канал.
-* **Полный экран** окна (F11) и **одной плитки** (двойной клик по видео / кнопка на плитке; Esc — выход).
-* **Прокси**: нет / HTTP / SOCKS5 (хост, порт, логин, пароль, «DNS через прокси» = `socks5h://`).
-  Передаётся в streamlink как `--http-proxy …` и используется приложением при скачивании Streamlink
-  (QNetworkProxy). Есть кнопка «Проверить».
-* Опции Twitch: низкая задержка (`--twitch-low-latency`), свои доп. аргументы streamlink.
-  Реклама вырезается самим Streamlink.
-* **Автопереподключение**: оффлайн-каналы проверяются каждые N секунд, оборвавшийся поток перезапускается.
-* **Сохранение**: окно, раскладка, открытые каналы, качество, громкость, у какой плитки звук,
-  все настройки (QSettings, INI-файл). Всё восстанавливается при запуске.
-* Журнал streamlink/ffmpeg (Ctrl+L) — там видна полная командная строка (пароль прокси скрыт).
-* Тёмная тема, HiDPI (дробные масштабы 125/150/175 % без округления).
+* **Stream tiles**: channel field (name or `twitch.tv/...` link), quality choice
+  (`best`, `1080p60`, `720p60`, `720p`, `480p`, …, `audio_only`; after start the list is replaced by the
+  channel's real options), mute, volume, restart, "make main", expand, close.
+* **Sound from one tile only** (optional): clicking a video moves the sound to that tile,
+  the active tile gets a purple frame.
+* **Layouts** (View menu, Ctrl+1…9, or the toolbar list): 1×1, 2 side by side (2×1), 2 stacked (1×2),
+  grid 2×2, grid 3×3, "main + right", "main + bottom", **"main + right and bottom"**, auto grid
+  (picks the number of columns for the number of streams and the window shape).
+* **"Main + right and bottom"** (Ctrl+8): a big main stream in the top-left corner, small ones in a column on
+  the right and a row along the bottom (an "L" shape). A k×k grid where the main tile takes (k−1)×(k−1):
+  up to 6 streams — 3×3 (5 small), up to 8 — 4×4 (7 small), up to 10 — 5×5, and so on. The right column
+  fills first, then the bottom row (right to left); while the bottom row is empty the main tile uses the full height.
+* **Swap main by click**: in all "Main + …" layouts, clicking a small tile swaps it with the main one.
+  Streams are not restarted (widgets are only moved), **the sound follows the new main stream**
+  (with "sound from one tile only" on, the others are muted). Clicking the main tile just gives it the sound.
+  The middle mouse button / the ↑ button on a tile does the same. Changing the layout does not restart video;
+  tiles that don't fit into the layout are stopped and start again by themselves when they become visible.
+  Double-click on an empty slot adds a channel.
+* **Full screen** for the window (F11) and for **a single tile** (double-click on the video / tile button; Esc leaves).
+* **Proxy**: none / HTTP / SOCKS5 (host, port, login, password, "DNS through the proxy" = `socks5h://`).
+  Passed to streamlink as `--http-proxy …` and used by the app when downloading Streamlink
+  (QNetworkProxy). There is a "Test" button.
+* Twitch options: low latency (`--twitch-low-latency`), your own extra streamlink arguments.
+  Ads are removed by Streamlink itself.
+* **Auto-reconnect**: offline channels are checked every N seconds, an interrupted stream is restarted.
+* **Persistence**: window, layout, open channels, quality, volume, which tile has the sound,
+  all settings (QSettings, INI file). Everything is restored at startup.
+* streamlink/ffmpeg log (Ctrl+L) — shows the full command line (the proxy password is masked).
+* **UI languages**: English and Русский; choose in Settings → Interface (System / English / Русский).
+  Default is the system language, English for unknown languages. New languages need no C++ changes:
+  [docs/TRANSLATING.md](docs/TRANSLATING.md).
+* Dark theme, HiDPI (fractional scales 125/150/175 % without rounding).
 
-Горячие клавиши: Ctrl+N — добавить, F5 — перезапустить все, F11 — полный экран, Ctrl+H — скрыть
-панели плиток, Ctrl+L — журнал, Ctrl+, — настройки, средняя кнопка мыши по видео — сделать главной.
+Shortcuts: Ctrl+N — add, F5 — restart all, F11 — full screen, Ctrl+H — hide tile control bars,
+Ctrl+L — log, Ctrl+, — settings, middle mouse button on a video — make it the main one.
 
-## Как это работает
+## How it works
 
 ```
-streamlink --stdout https://www.twitch.tv/<канал> <качество> [--http-proxy …]
-   └─(pipe)→ ffmpeg -i pipe:0 -c copy -f mpegts pipe:1      # ремукс без перекодирования
+streamlink --stdout https://www.twitch.tv/<channel> <quality> [--http-proxy …]
+   └─(pipe)→ ffmpeg -i pipe:0 -c copy -f mpegts pipe:1      # remux, no re-encoding
         └─→ LiveStreamBuffer (QIODevice) → QMediaPlayer::setSourceDevice → QVideoWidget
 ```
 
-* Воспроизведение — **Qt Multimedia (FFmpeg-бэкенд Qt 6.5+)**, с аппаратным декодированием
-  (Windows: D3D11VA — подходит и RTX 5070, и Radeon 780M; Linux: VA-API/CUDA, если есть драйвер).
-* Почему через ffmpeg-ремукс: Twitch всё чаще отдаёт потоки во **fragmented MP4**. FFmpeg-бэкенд Qt
-  после открытия всегда делает seek в начало, а MP4-демуксер на живом потоке после этого ломается
-  (проверено: и через `--player-external-http`, и через QIODevice). В MPEG-TS этой проблемы нет,
-  поэтому поток копируется (`-c copy`, нагрузка ~0) в MPEG-TS. ffmpeg берётся из той же портативной
-  сборки Streamlink (в Windows-сборке он есть, для Linux ставится вариант AppImage `streamlink+ffmpeg`).
-  Если ffmpeg не найден, потоки в MPEG-TS всё равно работают, fMP4 — нет (пишется в журнал).
-* Никаких локальных HTTP-портов: видео идёт через pipe, так что нет вопросов от брандмауэра.
-* Процессы streamlink/ffmpeg гарантированно завершаются вместе с плиткой и приложением:
-  Linux — отдельная группа процессов + `PR_SET_PDEATHSIG`; Windows — Job Object с `KILL_ON_JOB_CLOSE`
-  (убивает и python.exe, который запускает `streamlink.exe`).
+* Playback uses **Qt Multimedia (the Qt 6.5+ FFmpeg backend)** with hardware decoding
+  (Windows: D3D11VA — works on both an RTX 5070 and a Radeon 780M; Linux: VA-API/CUDA if a driver is present).
+* Why an ffmpeg remux: Twitch increasingly serves **fragmented MP4**. Qt's FFmpeg backend always seeks to the
+  start after opening, and the MP4 demuxer breaks on a live stream after that (verified with both
+  `--player-external-http` and a QIODevice). MPEG-TS has no such problem, so the stream is copied
+  (`-c copy`, ~zero load) into MPEG-TS. ffmpeg comes from the same portable Streamlink build (the Windows
+  build has it; on Linux the `streamlink+ffmpeg` AppImage variant is installed).
+  If ffmpeg is not found, MPEG-TS streams still work, fMP4 ones don't (it is written to the log).
+* No local HTTP ports: video goes through a pipe, so there are no firewall prompts.
+* streamlink/ffmpeg processes are guaranteed to end together with the tile and the app:
+  Linux — a separate process group + `PR_SET_PDEATHSIG`; Windows — a Job Object with `KILL_ON_JOB_CLOSE`
+  (it also kills the python.exe that `streamlink.exe` starts).
 
-### Установка Streamlink приложением
+### Streamlink installation by the app
 
-При первом запуске (или «Streamlink → Установить / обновить», или в настройках) приложение берёт
-последний релиз через GitHub API:
+On first run (or "Streamlink → Install / update", or in Settings) the app takes the latest release through the
+GitHub API:
 
-| ОС | Репозиторий | Файл | Что делается |
+| OS | Repository | File | What happens |
 |---|---|---|---|
-| Windows | `streamlink/windows-builds` | `streamlink-<ver>-py3xx-x86_64.zip` (~85 МБ) | распаковка встроенной библиотекой **miniz** (один .c файл в `third_party/`), ищется `bin\streamlink.exe` и `ffmpeg\ffmpeg.exe` |
-| Linux | `streamlink/streamlink-appimage` | `streamlink+ffmpeg-<ver>-…-x86_64.AppImage` (~90 МБ) | `chmod +x`, затем `--appimage-extract` (FUSE не нужен ни сейчас, ни при запуске), используется `squashfs-root/AppRun` |
+| Windows | `streamlink/windows-builds` | `streamlink-<ver>-py3xx-x86_64.zip` (~85 MB) | unpacked by the bundled **miniz** library (a single .c file in `third_party/`), `bin\streamlink.exe` and `ffmpeg\ffmpeg.exe` are located |
+| Linux | `streamlink/streamlink-appimage` | `streamlink+ffmpeg-<ver>-…-x86_64.AppImage` (~90 MB) | `chmod +x`, then `--appimage-extract` (FUSE is needed neither now nor at run time), `squashfs-root/AppRun` is used |
 
-Установка идёт во временную папку, проверяется `streamlink --version`, и только потом атомарно
-заменяет старую версию. Прогресс скачивания показывается; загрузка идёт через прокси, если он задан.
-Можно указать свой путь к streamlink (и к ffmpeg) в настройках.
+The installation goes into a temporary folder, is checked with `streamlink --version`, and only then atomically
+replaces the old version. Download progress is shown; the download goes through the proxy if one is set.
+You can set your own path to streamlink (and ffmpeg) in Settings.
 
-Почему miniz, а не `tar.exe` из Windows: `tar` есть только в Windows 10 1803+, его могут
-урезать политики/антивирусы, и у него проблемы с не-ASCII путями профиля; miniz — 1 файл, MIT,
-компилируется на всех платформах (и покрыт самотестом — распаковка настоящего zip Streamlink).
+Why miniz and not Windows' `tar.exe`: `tar` exists only in Windows 10 1803+, policies/antiviruses may cut it
+down, and it has problems with non-ASCII profile paths; miniz is one file, MIT, builds on every platform
+(and is covered by the self-test — unpacking a real Streamlink zip).
 
-Где лежат данные:
-* Windows-сборка из `build-windows.ps1` — **портативная**: рядом с exe лежит `portable.txt`,
-  поэтому настройки и Streamlink хранятся в `.\data\`. Удалите `portable.txt`, чтобы использовать
-  `%LOCALAPPDATA%\TwitchMultiview`.
-* Linux: `~/.local/share/TwitchMultiview/` (Streamlink) и `~/.config/TwitchMultiview/TwitchMultiview.ini`.
+Where the data lives:
+* The Windows build from `build-windows.ps1` is **portable**: `portable.txt` sits next to the exe,
+  so settings and Streamlink are stored in `.\data\`. Delete `portable.txt` to use
+  `%LOCALAPPDATA%\TwitchMultiview` instead.
+* Linux: `~/.local/share/TwitchMultiview/` (Streamlink) and `~/.config/TwitchMultiview/TwitchMultiview.ini`.
 
-## Сборка
+## Building
 
-Нужно: CMake ≥ 3.21, компилятор C++17, **Qt ≥ 6.5** с модулем **Qt Multimedia** (бэкенд FFmpeg).
-Рекомендуется Qt 6.8 LTS.
+You need: CMake ≥ 3.21, a C++17 compiler, **Qt ≥ 6.5** with the **Qt Multimedia** module (FFmpeg backend) and
+**Qt Linguist Tools** (`lrelease`/`lupdate`, package `qt6-tools-dev` on Debian/Ubuntu; for translations).
+Qt 6.8 LTS is recommended.
 
 ### Linux
 
 ```bash
 # Debian 13 / Ubuntu 24.04+:
 sudo apt install cmake ninja-build g++ qt6-base-dev qt6-multimedia-dev libqt6multimedia6 \
-                 qt6-wayland qt6-translations-l10n libgl-dev patchelf file
-scripts/build-linux.sh                     # сборка + самотест + AppImage в dist/
-NO_APPIMAGE=1 scripts/build-linux.sh       # только сборка (build-linux/TwitchMultiview)
-QT_DIR=~/Qt/6.8.3/gcc_64 scripts/build-linux.sh   # Qt из онлайн-установщика/aqtinstall
+                 qt6-wayland qt6-translations-l10n qt6-tools-dev qt6-tools-dev-tools libgl-dev patchelf file
+scripts/build-linux.sh                     # build + self-test + AppImage in dist/
+NO_APPIMAGE=1 scripts/build-linux.sh       # build only (build-linux/TwitchMultiview)
+QT_DIR=~/Qt/6.8.3/gcc_64 scripts/build-linux.sh   # Qt from the online installer / aqtinstall
 ```
 
-AppImage собирается `linuxdeploy` + `linuxdeploy-plugin-qt` (скачиваются в `tools-cache/`) и содержит
-Qt, плагины (xcb, wayland, multimedia/FFmpeg, TLS) и библиотеки FFmpeg. AppImage, собранный на
-Debian 13, требует glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch). Для старых
-дистрибутивов собирайте на самом старом нужном (например, Ubuntu 22.04 + Qt из aqtinstall через `QT_DIR`).
+The AppImage is built with `linuxdeploy` + `linuxdeploy-plugin-qt` (downloaded into `tools-cache/`) and contains
+Qt, the plugins (xcb, wayland, multimedia/FFmpeg, TLS) and the FFmpeg libraries. An AppImage built on
+Debian 13 needs glibc ≥ 2.39 (Ubuntu 24.04+, Debian 13, Fedora 40+, Arch). For older
+distributions build on the oldest one you need (e.g. Ubuntu 22.04 + Qt from aqtinstall via `QT_DIR`).
 
-Запуск: `chmod +x TwitchMultiview-*.AppImage && ./TwitchMultiview-*.AppImage`.
+Run: `chmod +x TwitchMultiview-*.AppImage && ./TwitchMultiview-*.AppImage`.
 
-### Linux: полностью статический бинарник (без glibc и системных библиотек)
+### Linux: fully static binary (no glibc, no system libraries)
 
 ```bash
-scripts/build-linux-static.sh              # Docker/Podman, если есть; иначе Alpine chroot через sudo
+scripts/build-linux-static.sh              # Docker/Podman if present; otherwise an Alpine chroot via sudo
 ENGINE=chroot scripts/build-linux-static.sh
 ```
 
-Всё собирается внутри Alpine Linux 3.25 (musl) скриптом `scripts/static/alpine-build.sh`:
-libXau, xcb-util*, libXrender/libXrandr, клиентская libpulse 17, минимальный FFmpeg 7.1 (H.264/HEVC/AAC,
-MPEG-TS), Qt 6.8.5 статически (qtbase без OpenGL, xcb + wayland, OpenSSL; qtmultimedia с FFmpeg и
-PulseAudio; qtwayland; переводы), затем само приложение с `-static`. Первый запуск — около часа на
-8 ядрах, потом пересобирается только приложение. Кэш — `build-static/` (принадлежит root, удалять через sudo).
-Результат: `dist/TwitchMultiview-<ver>-linux-x86_64-static.tar.gz` — один файл `TwitchMultiview` (~33 МБ,
-`static-pie linked`, `ldd`: statically linked, ни одного `GLIBC_` символа).
+Everything is built inside Alpine Linux 3.25 (musl) by `scripts/static/alpine-build.sh`:
+libXau, xcb-util*, libXrender/libXrandr, the libpulse 17 client, a minimal FFmpeg 7.1 (H.264/HEVC/AAC,
+MPEG-TS), Qt 6.8.5 statically (qtbase without OpenGL, xcb + wayland, OpenSSL; qtmultimedia with FFmpeg and
+PulseAudio; qtwayland; qttools' `lrelease` for the translations), then the application itself with `-static`.
+The first run takes about an hour on 8 cores; afterwards only the application is rebuilt. The cache is
+`build-static/` (owned by root, delete with sudo).
+Result: `dist/TwitchMultiview-<ver>-linux-x86_64-static.tar.gz` — a single `TwitchMultiview` file (~33 MB,
+`static-pie linked`, `ldd`: statically linked, not a single `GLIBC_` symbol).
 
-Особенности статической сборки:
-* **Видео рисуется на CPU** (`SoftwareVideoWidget`: QVideoSink → QImage → QPainter): статический musl-бинарник
-  не может загрузить системный драйвер OpenGL/Vulkan. Декодирование тоже программное. В тестовой VM
-  (8 vCPU Xeon, Xvfb) 4 потока 720p: ~155 % CPU (обычная сборка с QVideoWidget там же — ~178 %, т.к. GL тоже
-  программный). На реальном железе AppImage/Windows-сборка с GPU-выводом и аппаратным декодированием
-  экономнее — статическая сборка нужна для совместимости, а не скорости. Принудительно включить такой
-  вывод в обычной сборке: `TMV_SOFTWARE_VIDEO=1`.
-* Звук — через PulseAudio-протокол (работает и с PipeWire через pipewire-pulse). ALSA напрямую не поддерживается.
-* Сертификаты HTTPS ищутся в типичных местах дистрибутивов (`/etc/ssl/certs/ca-certificates.crt`,
-  `/etc/pki/tls/certs/ca-bundle.crt`, `/etc/ssl/cert.pem`, … или `SSL_CERT_FILE`).
-* Если fontconfig не находит ни одного шрифта, используется встроенный DejaVu Sans.
-* Платформы: X11 (xcb) и Wayland; для headless-установки есть `-platform offscreen`.
-* Streamlink по-прежнему скачивается приложением (AppImage streamlink+ffmpeg, нужен glibc ≥ 2.28). На
-  musl-дистрибутивах (Alpine) поставьте `streamlink` и `ffmpeg` пакетами и укажите путь в настройках.
+Notes about the static build:
+* **Video is drawn on the CPU** (`SoftwareVideoWidget`: QVideoSink → QImage → QPainter): a static musl binary
+  cannot load the system OpenGL/Vulkan driver. Decoding is software too. In the test VM
+  (8 vCPU Xeon, Xvfb) 4 streams at 720p: ~155 % CPU (the normal build with QVideoWidget there: ~178 %, because GL is
+  software too). On real hardware the AppImage/Windows build with GPU output and hardware decoding
+  is cheaper — the static build is for compatibility, not speed. You can force this output in a normal
+  build with `TMV_SOFTWARE_VIDEO=1`.
+* Sound goes through the PulseAudio protocol (works with PipeWire via pipewire-pulse). Plain ALSA is not supported.
+* HTTPS certificates are looked up in the usual distribution locations (`/etc/ssl/certs/ca-certificates.crt`,
+  `/etc/pki/tls/certs/ca-bundle.crt`, `/etc/ssl/cert.pem`, … or `SSL_CERT_FILE`).
+* If fontconfig finds no fonts at all, an embedded DejaVu Sans is used.
+* Platforms: X11 (xcb) and Wayland; there is `-platform offscreen` for headless installation.
+* Streamlink is still downloaded by the app (the streamlink+ffmpeg AppImage, needs glibc ≥ 2.28). On
+  musl distributions (Alpine) install `streamlink` and `ffmpeg` from packages and set the path in Settings.
 
-Проверено: Debian 13 (хост), Ubuntu 20.04 (glibc 2.31, без шрифтов и Qt — установка Streamlink по HTTPS,
-6 потоков), Alpine 3.25 (musl, системный streamlink, 3 потока).
+Tested on: Debian 13 (host), Ubuntu 20.04 (glibc 2.31, no fonts or Qt — Streamlink installed over HTTPS,
+6 streams), Alpine 3.25 (musl, system streamlink, 3 streams).
 
-### Windows (MSVC 2022 — рекомендуется, или MinGW)
+### Windows (MSVC 2022 recommended, or MinGW)
 
-1. Установите **Qt 6.8.x** онлайн-установщиком: компонент *MSVC 2022 64-bit* (или *MinGW 13.1 64-bit*)
-   + *Additional Libraries → Qt Multimedia*. В *Developer and Designer Tools* — *CMake* и *Ninja*.
-2. Для MSVC — **Visual Studio 2022** (или Build Tools) с нагрузкой «Разработка классических
-   приложений на C++». Для MinGW — компонент *MinGW 13.1 64-bit* в Qt Tools.
-3. В PowerShell из корня проекта:
+1. Install **Qt 6.8.x** with the online installer: the *MSVC 2022 64-bit* (or *MinGW 13.1 64-bit*) component
+   + *Additional Libraries → Qt Multimedia*. In *Developer and Designer Tools* — *CMake* and *Ninja*.
+2. For MSVC — **Visual Studio 2022** (or Build Tools) with the "Desktop development with C++" workload.
+   For MinGW — the *MinGW 13.1 64-bit* component in Qt Tools.
+3. In PowerShell from the project root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -QtDir C:\Qt\6.8.3\msvc2022_64
-# или
+# or
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -QtDir C:\Qt\6.8.3\mingw_64
 ```
 
-Скрипт сам подключит окружение Visual Studio (vswhere + vcvars64) или MinGW из `C:\Qt\Tools`, соберёт
-Release, прогонит самотест, вызовет `windeployqt`, докопирует DLL FFmpeg и (для MSVC) runtime
-`msvcp140/vcruntime140` прямо в папку — VC++ Redistributable ставить не нужно. Результат:
-`dist\TwitchMultiview-1.0.0-win64\` и `dist\TwitchMultiview-1.0.0-win64.zip` — переносимая папка,
-запускается на любом Windows 10/11 x64 без установки Qt.
+The script sets up the Visual Studio environment (vswhere + vcvars64) or MinGW from `C:\Qt\Tools` itself, builds
+Release, runs the self-test, calls `windeployqt`, copies the FFmpeg DLLs and (for MSVC) the
+`msvcp140/vcruntime140` runtime right into the folder — no VC++ Redistributable needed. Result:
+`dist\TwitchMultiview-1.1.0-win64\` and `dist\TwitchMultiview-1.1.0-win64.zip` — a portable folder
+that runs on any Windows 10/11 x64 without installing Qt.
 
-Статическая сборка под Windows (один exe): соберите Qt статически
+Static build for Windows (a single exe): build Qt statically
 (`configure -static -static-runtime -release -submodules qtbase,qtmultimedia -feature-ffmpeg -ffmpeg-dir … -ffmpeg-static`),
-затем `cmake -DCMAKE_PREFIX_PATH=<static-qt>` — проект ничего специального не требует. Выигрыш
-невелик: всё равно рядом будет скачанный Streamlink.
+then `cmake -DCMAKE_PREFIX_PATH=<static-qt>` — the project needs nothing special. The gain is
+small: a downloaded Streamlink will still sit next to it.
 
-### Кросс-сборка Windows из Linux (необязательно)
+### Cross-building Windows from Linux (optional)
 
-`scripts/cross-windows-mingw.sh` — MinGW-w64 + Qt для Windows из aqtinstall + хостовый Qt той же версии,
-собирает `dist/TwitchMultiview-<ver>-win64-mingw.zip` без windeployqt (см. комментарий в скрипте).
+`scripts/cross-windows-mingw.sh` — MinGW-w64 + Qt for Windows from aqtinstall + a host Qt of the same version,
+produces `dist/TwitchMultiview-<ver>-win64-mingw.zip` without windeployqt (see the comment in the script).
 
 ## HiDPI
 
-Qt 6 масштабирует интерфейс автоматически (Windows: per-monitor DPI v2; Linux: Wayland/X11 scale).
-Включена политика `PassThrough`, так что 150 % / 175 % на экране 2.8K не округляются до 200 %.
-Видео рендерится в физическом разрешении. При необходимости масштаб можно задать вручную:
+Qt 6 scales the UI automatically (Windows: per-monitor DPI v2; Linux: Wayland/X11 scale).
+The `PassThrough` policy is on, so 150 % / 175 % on a 2.8K screen are not rounded up to 200 %.
+Video is rendered at physical resolution. You can set the scale manually if needed:
 `QT_SCALE_FACTOR=1.25`.
 
-## Аппаратное декодирование
+## Hardware decoding
 
-Qt выбирает его сам. Если нужно принудительно (например, NVIDIA на Linux):
-`QT_FFMPEG_DECODING_HW_DEVICE_TYPES=cuda,vaapi`. Для 9 потоков 1080p60 без аппаратного декодирования
-нужен мощный CPU — для мультипросмотра разумно ставить качество 720p60 / 480p (по умолчанию 720p60).
+Qt picks it by itself. To force it (for example NVIDIA on Linux):
+`QT_FFMPEG_DECODING_HW_DEVICE_TYPES=cuda,vaapi`. Nine 1080p60 streams without hardware decoding need a
+powerful CPU — for multi-viewing a quality of 720p60 / 480p is sensible (the default is 720p60).
 
-## Структура кода
+## Translations
 
-| Файл | Назначение |
+Source strings in the code are English; the Russian translation is `translations/TwitchMultiview_ru.ts`
+(Qt Linguist). CMake compiles the `.qm` files and embeds them into the program (the static and Windows builds
+too). How to add a language, update a translation after strings change and test the result (`--lang xx`) —
+see [docs/TRANSLATING.md](docs/TRANSLATING.md).
+
+## Code structure
+
+| File | Purpose |
 |---|---|
-| `src/main.cpp` | QApplication, тёмная тема, HiDPI, переводы Qt, параметры командной строки |
-| `src/MainWindow.*` | окно, панель, меню, полноэкранный режим, звук-фокус, сохранение/восстановление |
-| `src/StreamTile.*` | плитка: элементы управления, конвейер streamlink → ffmpeg → плеер, переподключение |
-| `src/LiveStreamBuffer.*` | потокобезопасный QIODevice между процессом и QMediaPlayer |
-| `src/LayoutManager.*` | расстановка плиток по раскладкам (без переподвешивания виджетов), обмен с главной |
-| `src/SoftwareVideoWidget.*` | вывод видео без OpenGL (QVideoSink → QImage → QPainter) для статической сборки |
-| `src/StreamlinkManager.*` | пути к streamlink/ffmpeg, сборка аргументов, нормализация канала/качества |
-| `src/StreamlinkInstaller.*`, `src/InstallDialog.*` | скачивание/установка Streamlink с прогрессом |
-| `src/SettingsDialog.*`, `src/AppSettings.*`, `src/ProxyConfig.*` | настройки и прокси |
-| `src/ProcessGuard.*` | завершение дерева процессов (Job Object / process group) |
-| `src/ZipExtractor.*`, `third_party/miniz` | распаковка zip без внешних зависимостей |
-| `tests/selftest.cpp` | самотест: URL прокси, качество, выбор файла релиза, распаковка zip |
+| `src/main.cpp` | QApplication, dark theme, HiDPI, language selection, command-line options |
+| `src/I18n.*`, `translations/*.ts` | UI language selection and loading (embedded `.qm`), translation files |
+| `src/MainWindow.*` | window, toolbar, menus, full screen, sound focus, save/restore |
+| `src/StreamTile.*` | tile: controls, the streamlink → ffmpeg → player pipeline, reconnection |
+| `src/LiveStreamBuffer.*` | thread-safe QIODevice between the process and QMediaPlayer |
+| `src/LayoutManager.*` | placing tiles according to the layouts (no re-parenting of widgets), swap with the main tile |
+| `src/SoftwareVideoWidget.*` | video output without OpenGL (QVideoSink → QImage → QPainter) for the static build |
+| `src/StreamlinkManager.*` | streamlink/ffmpeg paths, argument building, channel/quality normalisation |
+| `src/StreamlinkInstaller.*`, `src/InstallDialog.*` | downloading/installing Streamlink with progress |
+| `src/SettingsDialog.*`, `src/AppSettings.*`, `src/ProxyConfig.*` | settings and proxy |
+| `src/ProcessGuard.*` | terminating the process tree (Job Object / process group) |
+| `src/ZipExtractor.*`, `third_party/miniz` | zip extraction without external dependencies |
+| `tests/selftest.cpp` | self-test: proxy URL, quality, release asset choice, zip extraction, language matching |
 
-Командная строка: `--channels a,b,c`, `--layout 2x2|3x3|1x1|2x1|1x2|main-right|main-bottom|main-corner|auto`,
-`--no-restore`, `--install-streamlink` (поставить/обновить Streamlink без окна),
-`--print-command <канал>` (показать командную строку streamlink с текущими настройками).
+Command line: `--channels a,b,c`, `--layout 2x2|3x3|1x1|2x1|1x2|main-right|main-bottom|main-corner|auto`,
+`--no-restore`, `--lang system|en|ru|…` (UI language for this run), `--install-streamlink` (install/update Streamlink
+without a window), `--print-command <channel>` (show the streamlink command line with the current settings).
 
-## Лицензии
+## License
 
-Код Twitch Multiview распространяется по лицензии [MIT](LICENSE). Лицензии используемых библиотек (Qt — LGPLv3,
-FFmpeg — LGPL, miniz — MIT, Streamlink — BSD-2 и др.) и способы пересборки — в
+The Twitch Multiview code is released under the [MIT](LICENSE) license. Licenses of the libraries used (Qt — LGPLv3,
+FFmpeg — LGPL, miniz — MIT, Streamlink — BSD-2, etc.) and how to rebuild are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

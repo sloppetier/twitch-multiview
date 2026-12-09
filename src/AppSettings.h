@@ -18,6 +18,7 @@ struct AppSettings {
     int reconnectSeconds = 30;
     bool autostartStreams = true;   // start saved channels on launch
     bool showTileControls = true;
+    QString language = QStringLiteral("system"); // "system" or a language code (en, ru, ...)
 
     void load();
     void save() const;
