@@ -58,13 +58,23 @@ chmod u+w "$OUT/TwitchMultiview"
 # drop the leftover build-time RUNPATH (meaningless for a static binary)
 command -v patchelf >/dev/null && patchelf --remove-rpath "$OUT/TwitchMultiview" || true
 cp "$ROOT/resources/twitch-multiview.desktop" "$ROOT/resources/icons/twitch-multiview.png" "$OUT/"
+cp "$ROOT/README.md" "$ROOT/README.ru.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$OUT/" 2>/dev/null || true
 cat > "$OUT/README.txt" <<TXT
-Twitch Multiview $VER — статическая сборка для Linux x86_64 (musl, Qt 6 статически).
-Не зависит от glibc и системных библиотек: запускайте ./TwitchMultiview на любом дистрибутиве
-с X11 или Wayland. Видео рисуется программно (без OpenGL).
-Streamlink скачивается самим приложением при первом запуске (glibc-дистрибутивы);
-на musl-дистрибутивах (Alpine) укажите системный streamlink в настройках.
-Портативный режим: создайте рядом пустой файл portable.txt — данные будут в ./data.
+Twitch Multiview $VER - static Linux x86_64 build (musl, Qt 6 linked statically).
+Independent of glibc and system libraries: run ./TwitchMultiview on any distribution with X11 or Wayland.
+Video is drawn in software (no OpenGL); sound goes through PulseAudio/PipeWire.
+The app downloads Streamlink itself on first run (needs glibc >= 2.28); on musl distributions (Alpine)
+install streamlink and ffmpeg from packages and set the path in Settings.
+Portable mode: a file named portable.txt next to the program keeps all data in ./data.
+UI language: Settings -> Interface (English / Russian), or ./TwitchMultiview --lang ru. Licenses: THIRD_PARTY_NOTICES.md
+
+Twitch Multiview $VER - статическая сборка для Linux x86_64 (musl, Qt 6 статически).
+Не зависит от glibc и системных библиотек: запускайте ./TwitchMultiview на любом дистрибутиве с X11 или Wayland.
+Видео рисуется программно (без OpenGL), звук - PulseAudio/PipeWire.
+Streamlink скачивается приложением при первом запуске (нужен glibc >= 2.28); на musl-дистрибутивах (Alpine)
+поставьте streamlink и ffmpeg пакетами и укажите путь в настройках.
+Портативный режим: файл portable.txt рядом с программой - данные в ./data.
+Язык интерфейса: Настройки -> Интерфейс (English / Русский) или ./TwitchMultiview --lang ru.
 TXT
 tar -C "$ROOT/dist" -czf "$ROOT/dist/$NAME.tar.gz" "$NAME"
 ls -la "$ROOT/dist/$NAME.tar.gz" "$OUT/TwitchMultiview"

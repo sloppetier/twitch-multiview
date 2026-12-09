@@ -136,6 +136,7 @@ Portable mode: settings and Streamlink are stored in the 'data' folder next to T
 Delete this file to store them in %LOCALAPPDATA%\TwitchMultiview instead.
 "@
 Copy-Item "$Root\README.md" $out -ErrorAction SilentlyContinue
+Copy-Item "$Root\README.ru.md" $out -ErrorAction SilentlyContinue
 
 Write-Host "Portable folder: $out"
 if (-not $NoZip) {

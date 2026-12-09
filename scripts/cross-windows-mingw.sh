@@ -65,6 +65,6 @@ while IFS= read -r -d '' f; do copy_deps "$f"; done < <(find "$OUT" -name '*.exe
 for lib in "$QT_WIN_DIR"/bin/{avcodec,avformat,avutil,swresample,swscale}-*.dll; do cp -n "$lib" "$OUT/"; done
 
 printf 'Portable mode: settings and Streamlink are stored in the "data" folder next to TwitchMultiview.exe.\r\nDelete this file to use %%LOCALAPPDATA%%\\TwitchMultiview instead.\r\n' > "$OUT/portable.txt"
-cp "$ROOT/README.md" "$OUT/" 2>/dev/null || true
+cp "$ROOT/README.md" "$ROOT/README.ru.md" "$OUT/" 2>/dev/null || true
 (cd "$ROOT/dist" && rm -f "$NAME.zip" && zip -qr "$NAME.zip" "$NAME")
 echo "Windows portable build: $OUT  ($ROOT/dist/$NAME.zip)"
