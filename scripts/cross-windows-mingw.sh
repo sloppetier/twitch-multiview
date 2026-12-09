@@ -4,7 +4,7 @@
 # recommended way; this script exists so Windows builds can be produced from Linux CI.
 #
 # Requirements (Debian/Ubuntu):
-#   sudo apt install g++-mingw-w64-x86-64-posix cmake ninja-build qt6-base-dev qt6-multimedia-dev
+#   sudo apt install g++-mingw-w64-x86-64-posix cmake ninja-build qt6-base-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools
 #   pip install aqtinstall
 #   aqt install-qt windows desktop 6.8.2 win64_mingw -m qtmultimedia -O ~/qt-win
 # The host Qt (used for moc/rcc) must have the same version as the Windows Qt.
@@ -24,7 +24,8 @@ TRIPLE=x86_64-w64-mingw32
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/cmake/mingw-w64-x86_64.cmake" \
     -DCMAKE_PREFIX_PATH="$QT_WIN_DIR" -DQt6_DIR="$QT_WIN_DIR/lib/cmake/Qt6" \
-    -DQT_HOST_PATH="$QT_HOST_DIR" -DQT_HOST_PATH_CMAKE_DIR="$QT_HOST_CMAKE_DIR"
+    -DQT_HOST_PATH="$QT_HOST_DIR" -DQT_HOST_PATH_CMAKE_DIR="$QT_HOST_CMAKE_DIR" \
+    -DQt6LinguistTools_DIR="$QT_HOST_CMAKE_DIR/Qt6LinguistTools"   # host lrelease (the Windows one cannot run here)
 cmake --build "$BUILD_DIR" --parallel
 ${TRIPLE}-strip "$BUILD_DIR/TwitchMultiview.exe"
 
