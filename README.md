@@ -222,6 +222,6 @@ Qt выбирает его сам. Если нужно принудительн�
 
 ## Лицензии
 
-Лицензия кода Twitch Multiview пока не выбрана автором. Лицензии используемых библиотек (Qt — LGPLv3,
+Код Twitch Multiview распространяется по лицензии [MIT](LICENSE). Лицензии используемых библиотек (Qt — LGPLv3,
 FFmpeg — LGPL, miniz — MIT, Streamlink — BSD-2 и др.) и способы пересборки — в
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
