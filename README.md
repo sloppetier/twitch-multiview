@@ -23,6 +23,10 @@ Streamlink **by itself, into its own folder** (official portable builds; you don
     <td width="50%"><img src="docs/screenshots/layout-main-corner-after-swap.jpg" alt="Main + right and bottom after swapping the main stream"><br><sub><b>Swap main by click</b> — chess is now the main stream (streams are not restarted)</sub></td>
     <td width="50%"><img src="docs/screenshots/settings-interface-en.png" alt="Settings, Interface tab, language selector"><br><sub><b>Settings → Interface</b> — UI language: System / English / Русский</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings-twitch-en.png" alt="Settings, Twitch account tab"><br><sub><b>Settings → Twitch account</b> — log in with the auth-token for ad-free viewing and sub-only streams</sub></td>
+    <td width="50%"></td>
+  </tr>
 </table>
 
 ## Download
@@ -66,7 +70,8 @@ Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_
   Passed to streamlink as `--http-proxy …` and used by the app when downloading Streamlink
   (QNetworkProxy). There is a "Test" button.
 * Twitch options: low latency (`--twitch-low-latency`), your own extra streamlink arguments.
-  Ads are removed by Streamlink itself.
+  Ads are removed by Streamlink itself; with a Twitch account (Turbo/sub) there are none at all — see
+  [Twitch account](#twitch-account-ad-free-viewing-sub-only-streams).
 * **Auto-reconnect**: offline channels are checked every N seconds, an interrupted stream is restarted.
 * **Persistence**: window, layout, open channels, quality, volume, which tile has the sound,
   all settings (QSettings, INI file). Everything is restored at startup.
@@ -123,6 +128,41 @@ Where the data lives:
   so settings and Streamlink are stored in `.\data\`. Delete `portable.txt` to use
   `%LOCALAPPDATA%\TwitchMultiview` instead.
 * Linux: `~/.local/share/TwitchMultiview/` (Streamlink) and `~/.config/TwitchMultiview/TwitchMultiview.ini`.
+
+## Twitch account (ad-free viewing, sub-only streams)
+
+Streamlink only removes ads by skipping ad segments. If you are logged in with **Twitch Turbo** or are a **subscriber**
+of a channel, Twitch itself serves you no ads, and subscriber-only streams open too. Without a web view in the app,
+the login works through the browser cookie: in **Settings → Twitch account** paste the value of the `auth-token` cookie.
+
+<img src="docs/screenshots/settings-twitch-en.png" alt="Settings, Twitch account tab" width="520">
+
+1. Log in at twitch.tv in your browser.
+2. Press **F12** → **Application** (Chrome/Edge) or **Storage** (Firefox) → **Cookies** → `https://www.twitch.tv`.
+3. Copy the **Value** of the `auth-token` cookie and paste it into the field (a leading `OAuth ` and quotes are removed).
+4. Press **Check**: the app asks `https://id.twitch.tv/oauth2/validate` (through your proxy settings) and shows
+   the account name. Then **Save**; running streams can be restarted right away, new ones use the account automatically.
+
+**Warning:** the token gives full access to your Twitch account. Never share it. If it leaks, log out of
+twitch.tv everywhere (Security and privacy → Log out everywhere).
+
+How the token is handled:
+
+* **Storage — never in the settings INI.** Windows: encrypted with **DPAPI** (`CryptProtectData`, tied to your Windows
+  account; only the base64 blob is kept in the settings, so portable mode works as usual). Linux: a separate file
+  `twitch-token` in the data folder (`~/.local/share/TwitchMultiview/`), created atomically with mode `0600`.
+  "Log out / clear" deletes it. Only the (non-secret) account name is cached in the INI to show it in the status bar.
+* **Passing to Streamlink — not on the command line** (it would be visible to every process of the machine).
+  For each stream the app writes a private temporary config (`0600`, in a `0700` directory under `$XDG_RUNTIME_DIR`
+  or `%TEMP%`) with `twitch-api-header=Authorization=OAuth <token>` and starts Streamlink with `--config <file>`.
+  The file is deleted as soon as Streamlink has read it, when the process ends, and stale files are removed at
+  start-up. The token is masked in the log (Ctrl+L).
+* The config also has `webbrowser=false`: with an invalid token Streamlink would otherwise open a visible
+  Chrome window to get a client-integrity token. (Consequence: a token that Twitch additionally wants an
+  integrity check for cannot be used — such a case is shown as an error on the tile.)
+* If Twitch rejects the token, the tile shows "Twitch rejected the account token — check it in Settings → Twitch
+  account" and does not retry in a loop. An expired token is the usual reason; copy a fresh cookie.
+* Without a token everything works as before (anonymous playback, ads skipped by Streamlink).
 
 ## Building
 
@@ -199,7 +239,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -QtDir C:\Qt\
 The script sets up the Visual Studio environment (vswhere + vcvars64) or MinGW from `C:\Qt\Tools` itself, builds
 Release, runs the self-test, calls `windeployqt`, copies the FFmpeg DLLs and (for MSVC) the
 `msvcp140/vcruntime140` runtime right into the folder — no VC++ Redistributable needed. Result:
-`dist\TwitchMultiview-1.1.0-win64\` and `dist\TwitchMultiview-1.1.0-win64.zip` — a portable folder
+`dist\TwitchMultiview-1.2.0-win64\` and `dist\TwitchMultiview-1.2.0-win64.zip` — a portable folder
 that runs on any Windows 10/11 x64 without installing Qt.
 
 Static build for Windows (a single exe): build Qt statically

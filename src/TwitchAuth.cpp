@@ -77,21 +77,25 @@ QString TwitchAuth::redact(QString text, const QString &token)
 bool TwitchAuth::writeSecretFile(const QString &path, const QByteArray &data)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
-    QTemporaryFile tmp(path + QStringLiteral(".XXXXXX")); // created with mode 0600 on Unix
-    tmp.setAutoRemove(false);
-    if (!tmp.open())
-        return false;
-    tmp.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
-    if (tmp.write(data) != data.size() || !tmp.flush()) {
+    QString tmpName;
+    { // the temporary file object is gone before the rename (Windows refuses to move an open file)
+        QTemporaryFile tmp(path + QStringLiteral(".XXXXXX")); // created with mode 0600 on Unix
+        tmp.setAutoRemove(false);
+        if (!tmp.open())
+            return false;
+        tmpName = tmp.fileName();
+        tmp.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+        if (tmp.write(data) != data.size() || !tmp.flush()) {
+            tmp.close();
+            QFile::remove(tmpName);
+            return false;
+        }
         tmp.close();
-        QFile::remove(tmp.fileName());
-        return false;
     }
-    const QString tmpName = tmp.fileName();
-    tmp.close();
 #ifdef Q_OS_WIN
-    QFile::remove(path);
-    const bool ok = QFile::rename(tmpName, path);
+    const bool ok = MoveFileExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(tmpName).utf16()),
+                                reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()),
+                                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
 #else
     const bool ok = ::rename(QFile::encodeName(tmpName).constData(), QFile::encodeName(path).constData()) == 0;
 #endif
@@ -169,7 +173,7 @@ bool TwitchAuth::saveToken(const QString &tokenIn)
     const QByteArray blob = dpapiProtect(token.toUtf8());
     if (blob.isEmpty())
         return false;
-    s.setValue(QStringLiteral("twitch/tokenDpapi"), blob.toBase64());
+    s.setValue(QStringLiteral("twitch/tokenDpapi"), QString::fromLatin1(blob.toBase64()));
     s.sync();
     return s.status() == QSettings::NoError;
 #else
