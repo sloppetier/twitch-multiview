@@ -83,6 +83,7 @@ private:
     void scheduleRetry(int seconds, const QString &why);
     void updateMuteIcon();
     void killProcess();
+    void removeAuthConfig();
     void log(const QString &line);
 
     StreamlinkManager *m_manager;
@@ -119,4 +120,6 @@ private:
     bool m_suspended = false;
     bool m_resumeAfterSuspend = false;
     bool m_hasAudioFocus = false;
+    QString m_authConfig;        // temp streamlink config with the Twitch token (deleted ASAP)
+    bool m_authFailed = false;   // Twitch rejected the token: do not retry
 };

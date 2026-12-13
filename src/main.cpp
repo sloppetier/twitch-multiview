@@ -4,6 +4,7 @@
 #include "MainWindow.h"
 #include "StreamlinkInstaller.h"
 #include "StreamlinkManager.h"
+#include "TwitchAuth.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -156,6 +157,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(TMV_VERSION));
     QApplication::setDesktopFileName(QStringLiteral("twitch-multiview"));
     AppPaths::init();
+    TwitchAuth::cleanupStaleConfigs(); // leftovers (token files) of a crashed run
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Twitch multi-stream viewer (Qt + Streamlink)"));
@@ -194,7 +196,10 @@ int main(int argc, char *argv[])
         AppSettings settings;
         settings.load();
         StreamlinkManager manager(&settings);
-        const QStringList args = manager.buildStreamArgs(parser.value(printCmdOpt), settings.defaultQuality);
+        // with an account token the real command carries --config <private temp file>
+        const QStringList args = manager.buildStreamArgs(
+            parser.value(printCmdOpt), settings.defaultQuality,
+            settings.twitchToken.isEmpty() ? QString() : QStringLiteral("<temp config with the Twitch token>"));
         QTextStream(stdout) << manager.describeCommand(args) << Qt::endl;
         return 0;
     }

@@ -6,6 +6,7 @@ class QCheckBox;
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QToolButton;
 class QSpinBox;
 class QNetworkAccessManager;
 class StreamlinkManager;
@@ -16,6 +17,7 @@ class SettingsDialog : public QDialog
 public:
     SettingsDialog(const AppSettings &current, StreamlinkManager *manager, QWidget *parent = nullptr);
     AppSettings result() const;
+    void accept() override;
 
 signals:
     void installRequested(const ProxyConfig &proxy);
@@ -25,6 +27,10 @@ private:
     QWidget *buildProxyPage();
     QWidget *buildPlaybackPage();
     QWidget *buildInterfacePage();
+    QWidget *buildTwitchPage();
+    void checkTwitchToken();
+    void updateTwitchUi();
+    QString twitchTokenFromUi() const;
     ProxyConfig proxyFromUi() const;
     void updateProxyUi();
     void refreshStreamlinkInfo();
@@ -56,6 +62,14 @@ private:
     QCheckBox *m_autoReconnect = nullptr;
     QSpinBox *m_reconnectSec = nullptr;
     QCheckBox *m_autostart = nullptr;
+    // twitch account
+    QLineEdit *m_twitchToken = nullptr;
+    QToolButton *m_twitchShow = nullptr;
+    QLabel *m_twitchHint = nullptr;
+    QLabel *m_twitchStatus = nullptr;
+    QLabel *m_twitchResult = nullptr;
+    QString m_checkedToken;   // token the last successful "Check" was done for
+    QString m_checkedLogin;
     // interface
     QComboBox *m_language = nullptr;
 };

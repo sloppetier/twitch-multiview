@@ -223,7 +223,10 @@ QString TwitchAuth::createStreamConfig(const QString &tokenIn, const QString &di
     if (!f.open())
         return {};
     f.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
-    const QByteArray line = "twitch-api-header=Authorization=OAuth " + token.toUtf8() + "\n";
+    // webbrowser=false: with a rejected token streamlink would otherwise start a visible Chrome
+    // to fetch a client-integrity token (once per tile, on every retry). A valid token does
+    // not need one.
+    const QByteArray line = "twitch-api-header=Authorization=OAuth " + token.toUtf8() + "\nwebbrowser=false\n";
     if (f.write(line) != line.size() || !f.flush()) {
         f.close();
         QFile::remove(f.fileName());

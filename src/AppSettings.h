@@ -20,6 +20,11 @@ struct AppSettings {
     bool showTileControls = true;
     QString language = QStringLiteral("system"); // "system" or a language code (en, ru, ...)
 
+    // Twitch account (auth-token cookie). The token itself is NOT kept in the INI file:
+    // see TwitchAuth (DPAPI on Windows, 0600 file elsewhere). Only the login name is cached.
+    QString twitchToken;
+    QString twitchLogin;
+
     void load();
     void save() const;
 };

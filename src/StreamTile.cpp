@@ -3,6 +3,7 @@
 #include "LiveStreamBuffer.h"
 #include "ProcessGuard.h"
 #include "StreamlinkManager.h"
+#include "TwitchAuth.h"
 
 #include <QAudioOutput>
 #include <QComboBox>
@@ -301,7 +302,9 @@ void StreamTile::setSuspended(bool suspended)
 void StreamTile::log(const QString &line)
 {
     const QString c = channel();
-    emit logMessage(QStringLiteral("[%1] %2").arg(c.isEmpty() ? QStringLiteral("—") : c, line));
+    // never let the account token reach the log
+    emit logMessage(QStringLiteral("[%1] %2").arg(c.isEmpty() ? QStringLiteral("—") : c,
+                                                  TwitchAuth::redact(line, m_settings->twitchToken)));
 }
 
 void StreamTile::setState(State s, const QString &text)
@@ -335,8 +338,17 @@ void StreamTile::setState(State s, const QString &text)
             ? QStyle::SP_MediaPlay : QStyle::SP_BrowserReload));
 }
 
+void StreamTile::removeAuthConfig()
+{
+    if (m_authConfig.isEmpty())
+        return;
+    TwitchAuth::removeStreamConfig(m_authConfig);
+    m_authConfig.clear();
+}
+
 void StreamTile::killProcess()
 {
+    removeAuthConfig();
     for (QPointer<QProcess> *slot : {&m_proc, &m_remux}) {
         QProcess *p = *slot;
         *slot = nullptr;
@@ -415,7 +427,16 @@ void StreamTile::start()
         return;
     }
 
-    const QStringList args = m_manager->buildStreamArgs(ch, quality());
+    m_authFailed = false;
+    if (!m_settings->twitchToken.isEmpty()) {
+        m_authConfig = TwitchAuth::createStreamConfig(m_settings->twitchToken);
+        if (m_authConfig.isEmpty()) {
+            log(tr("cannot create the private config file for the Twitch token"));
+            setState(State::Error, tr("Twitch token is malformed or the temp file cannot be written — check Settings → Twitch account"));
+            return;
+        }
+    }
+    const QStringList args = m_manager->buildStreamArgs(ch, quality(), m_authConfig);
     log(tr("start: %1").arg(m_manager->describeCommand(args)));
 
     auto *p = new QProcess(this);
@@ -463,6 +484,7 @@ void StreamTile::start()
     connect(p, &QProcess::finished, this, &StreamTile::onProcessFinished);
     connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart && p == m_proc) {
+            removeAuthConfig();
             log(tr("failed to start streamlink: %1").arg(p->errorString()));
             setState(State::Error, tr("failed to start streamlink"));
         }
@@ -503,6 +525,10 @@ void StreamTile::handleLogOutput()
 void StreamTile::handleLine(const QString &line)
 {
     log(line);
+    // streamlink parses its config files before it looks for a plugin: from here on the
+    // temporary file with the token is no longer needed.
+    if (line.contains(QLatin1String("Found matching plugin")))
+        removeAuthConfig();
 
     static const QRegularExpression availRe(QStringLiteral("Available streams:\\s*(.+)$"));
 
@@ -538,6 +564,13 @@ void StreamTile::handleLine(const QString &line)
         m_lastError = line.section(QLatin1Char(':'), 1).trimmed();
         if (m_lastError.isEmpty())
             m_lastError = line;
+        // with an account token: "Unauthorized: The "Authorization" token is invalid."
+        if (!m_settings->twitchToken.isEmpty()
+            && (line.contains(QLatin1String("Unauthorized"), Qt::CaseInsensitive)
+                || line.contains(QLatin1String("token is invalid"), Qt::CaseInsensitive)
+                || line.contains(QLatin1String("401 Client Error"))
+                || line.contains(QLatin1String("client-integrity"), Qt::CaseInsensitive)))
+            m_authFailed = true;
     }
 }
 
@@ -552,6 +585,11 @@ void StreamTile::onProcessFinished(int code, QProcess::ExitStatus status)
     log(tr("streamlink exited (code %1)").arg(code));
     m_failures = hadVideo ? 0 : m_failures + 1;
 
+    if (m_authFailed) {
+        // retrying with a token Twitch rejects only repeats the failure
+        setState(State::Error, tr("Twitch rejected the account token — check it in Settings → Twitch account"));
+        return;
+    }
     const bool offline = m_lastError.contains(QLatin1String("No playable streams"), Qt::CaseInsensitive)
         || m_lastError.contains(QLatin1String("offline"), Qt::CaseInsensitive);
     if (offline) {

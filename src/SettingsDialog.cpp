@@ -2,6 +2,7 @@
 #include "AppPaths.h"
 #include "I18n.h"
 #include "StreamlinkManager.h"
+#include "TwitchAuth.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -12,6 +13,9 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QNetworkRequest>
+#include <QToolButton>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QPushButton>
@@ -24,10 +28,12 @@ SettingsDialog::SettingsDialog(const AppSettings &current, StreamlinkManager *ma
     : QDialog(parent), m_settings(current), m_manager(manager), m_nam(new QNetworkAccessManager(this))
 {
     setWindowTitle(tr("Settings"));
-    setMinimumWidth(560);
+    setMinimumWidth(620);
+    setMinimumHeight(500); // the Twitch account page has a lot of text
     auto *tabs = new QTabWidget(this);
     tabs->addTab(buildStreamlinkPage(), QStringLiteral("Streamlink"));
     tabs->addTab(buildProxyPage(), tr("Proxy"));
+    tabs->addTab(buildTwitchPage(), tr("Twitch account"));
     tabs->addTab(buildPlaybackPage(), tr("Playback"));
     tabs->addTab(buildInterfacePage(), tr("Interface"));
 
@@ -245,6 +251,166 @@ void SettingsDialog::testProxy()
     });
 }
 
+QWidget *SettingsDialog::buildTwitchPage()
+{
+    auto *page = new QWidget;
+    auto *form = new QFormLayout(page);
+
+    auto *intro = new QLabel(tr("Sign in with your Twitch session to watch <b>without ads</b> (Turbo / subscription) and to open <b>subscriber-only</b> streams. Streamlink uses the token as your logged-in browser would."), page);
+    intro->setWordWrap(true);
+    form->addRow(intro);
+
+    m_twitchStatus = new QLabel(page);
+    m_twitchStatus->setTextFormat(Qt::RichText);
+    form->addRow(tr("Status:"), m_twitchStatus);
+
+    auto *row = new QHBoxLayout;
+    m_twitchToken = new QLineEdit(m_settings.twitchToken, page);
+    m_twitchToken->setEchoMode(QLineEdit::Password);
+    m_twitchToken->setPlaceholderText(tr("paste the auth-token value here"));
+    m_twitchToken->setClearButtonEnabled(true);
+    m_twitchShow = new QToolButton(page);
+    m_twitchShow->setCheckable(true);
+    m_twitchShow->setText(tr("Show"));
+    m_twitchShow->setToolTip(tr("Show or hide the token"));
+    row->addWidget(m_twitchToken, 1);
+    row->addWidget(m_twitchShow);
+    form->addRow(tr("auth-token:"), row);
+    connect(m_twitchShow, &QToolButton::toggled, this, [this](bool on) {
+        m_twitchToken->setEchoMode(on ? QLineEdit::Normal : QLineEdit::Password);
+        m_twitchShow->setText(on ? tr("Hide") : tr("Show"));
+    });
+
+    m_twitchHint = new QLabel(page);
+    m_twitchHint->setWordWrap(true);
+    form->addRow(QString(), m_twitchHint);
+
+    auto *btnRow = new QHBoxLayout;
+    auto *checkBtn = new QPushButton(tr("Check"), page);
+    checkBtn->setToolTip(tr("Ask Twitch (id.twitch.tv) whether the token is valid and whose it is"));
+    auto *clearBtn = new QPushButton(tr("Log out / clear"), page);
+    clearBtn->setToolTip(tr("Remove the token (applied when you press Save)"));
+    m_twitchResult = new QLabel(page);
+    m_twitchResult->setWordWrap(true);
+    btnRow->addWidget(checkBtn);
+    btnRow->addWidget(clearBtn);
+    btnRow->addWidget(m_twitchResult, 1);
+    form->addRow(QString(), btnRow);
+    connect(checkBtn, &QPushButton::clicked, this, &SettingsDialog::checkTwitchToken);
+    connect(clearBtn, &QPushButton::clicked, this, [this] {
+        m_twitchToken->clear();
+        m_checkedToken.clear();
+        m_checkedLogin.clear();
+        m_twitchResult->setText(tr("The token will be removed when you press Save."));
+        updateTwitchUi();
+    });
+
+    auto *how = new QLabel(tr("<b>How to get the token:</b><ol style='margin-top:2px'>"
+                              "<li>Log in at <b>twitch.tv</b> in your browser.</li>"
+                              "<li>Press <b>F12</b> (DevTools) → <b>Application</b> (Chrome/Edge) or <b>Storage</b> (Firefox) → <b>Cookies</b> → <b>https://www.twitch.tv</b>.</li>"
+                              "<li>Copy the <b>Value</b> of the cookie named <b>auth-token</b> and paste it above (a leading “OAuth ” is removed automatically).</li></ol>"),
+                           page);
+    how->setWordWrap(true);
+    how->setTextFormat(Qt::RichText);
+    form->addRow(how);
+
+    auto *warn = new QLabel(tr("<b>Warning:</b> this token gives full access to your Twitch account. Never share it or paste it anywhere else. "
+                               "If it leaks, log out of twitch.tv everywhere (Security and privacy → Log out everywhere) to invalidate it."),
+                            page);
+    warn->setWordWrap(true);
+    warn->setTextFormat(Qt::RichText);
+    warn->setStyleSheet(QStringLiteral("color: #e8a33d;"));
+    form->addRow(warn);
+
+    auto *where = new QLabel(tr("Stored %1. It is passed to Streamlink through a private temporary config file, never on the command line.")
+                                 .arg(TwitchAuth::tokenStorageDescription()),
+                             page);
+    where->setWordWrap(true);
+    where->setStyleSheet(QStringLiteral("color: gray;"));
+    where->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    form->addRow(where);
+
+    connect(m_twitchToken, &QLineEdit::textChanged, this, &SettingsDialog::updateTwitchUi);
+    connect(m_twitchToken, &QLineEdit::editingFinished, this, [this] {
+        const QString n = TwitchAuth::normalizeToken(m_twitchToken->text());
+        if (n != m_twitchToken->text())
+            m_twitchToken->setText(n); // "OAuth xxx", quotes, spaces -> bare token
+    });
+    updateTwitchUi();
+    return page;
+}
+
+QString SettingsDialog::twitchTokenFromUi() const
+{
+    return TwitchAuth::normalizeToken(m_twitchToken->text());
+}
+
+void SettingsDialog::updateTwitchUi()
+{
+    const QString t = twitchTokenFromUi();
+    if (t.isEmpty())
+        m_twitchHint->setText(QString());
+    else if (TwitchAuth::looksLikeToken(t))
+        m_twitchHint->setText(tr("<span style='color:gray'>Token format looks right (%n character(s)).</span>", nullptr, t.size()));
+    else
+        m_twitchHint->setText(tr("<span style='color:#e44'>This does not look like an auth-token (expected about 30 letters and digits).</span>"));
+
+    QString login;
+    if (t == m_settings.twitchToken)
+        login = m_settings.twitchLogin;
+    else if (t == m_checkedToken)
+        login = m_checkedLogin;
+    if (t.isEmpty())
+        m_twitchStatus->setText(tr("not logged in (anonymous playback)"));
+    else if (!login.isEmpty())
+        m_twitchStatus->setText(tr("<span style='color:#3c3'>logged in as <b>%1</b></span>").arg(login.toHtmlEscaped()));
+    else
+        m_twitchStatus->setText(tr("token set (press Check to see the account)"));
+}
+
+void SettingsDialog::checkTwitchToken()
+{
+    const QString t = twitchTokenFromUi();
+    if (t.isEmpty() || !TwitchAuth::looksLikeToken(t)) {
+        m_twitchResult->setText(tr("<span style='color:#e44'>Paste the auth-token first.</span>"));
+        return;
+    }
+    m_nam->setProxy(proxyFromUi().toNetworkProxy());
+    m_twitchResult->setText(tr("Checking…"));
+    QNetworkRequest req(QUrl(QStringLiteral("https://id.twitch.tv/oauth2/validate")));
+    req.setRawHeader("Authorization", "OAuth " + t.toUtf8());
+    req.setTransferTimeout(15000);
+    QNetworkReply *r = m_nam->get(req);
+    connect(r, &QNetworkReply::finished, this, [this, r, t] {
+        r->deleteLater();
+        const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto res = TwitchAuth::parseValidateReply(status, r->readAll(), r->errorString());
+        if (!res.ok) {
+            m_twitchResult->setText(tr("<span style='color:#e44'>%1</span>").arg(res.error.toHtmlEscaped()));
+            return;
+        }
+        m_checkedToken = t;
+        m_checkedLogin = res.login;
+        QString text = tr("<span style='color:#3c3'>OK: logged in as <b>%1</b></span>").arg(res.login.toHtmlEscaped());
+        const QString exp = TwitchAuth::describeExpiry(res.expiresInSeconds);
+        if (!exp.isEmpty())
+            text += tr(" (token valid for about %1)").arg(exp.toHtmlEscaped());
+        m_twitchResult->setText(text);
+        updateTwitchUi();
+    });
+}
+
+void SettingsDialog::accept()
+{
+    const QString t = twitchTokenFromUi();
+    if (!t.isEmpty() && !TwitchAuth::looksLikeToken(t)) {
+        QMessageBox::warning(this, tr("Twitch account"),
+                             tr("The auth-token looks malformed (expected about 30 letters and digits). Fix it or clear the field."));
+        return;
+    }
+    QDialog::accept();
+}
+
 QWidget *SettingsDialog::buildPlaybackPage()
 {
     auto *page = new QWidget;
@@ -291,6 +457,13 @@ AppSettings SettingsDialog::result() const
 {
     AppSettings s = m_settings;
     s.language = m_language->currentData().toString();
+    s.twitchToken = twitchTokenFromUi();
+    if (s.twitchToken.isEmpty())
+        s.twitchLogin.clear();
+    else if (s.twitchToken == m_checkedToken)
+        s.twitchLogin = m_checkedLogin;
+    else if (s.twitchToken != m_settings.twitchToken)
+        s.twitchLogin.clear();
     s.customStreamlinkPath = m_customPath->text().trimmed();
     s.defaultQuality = m_defaultQuality->currentText().trimmed();
     s.twitchLowLatency = m_lowLatency->isChecked();

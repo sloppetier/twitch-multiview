@@ -1,4 +1,5 @@
 #include "AppSettings.h"
+#include "TwitchAuth.h"
 #include <QSettings>
 
 void AppSettings::load()
@@ -17,6 +18,8 @@ void AppSettings::load()
     autostartStreams = s.value(QStringLiteral("playback/autostart"), true).toBool();
     showTileControls = s.value(QStringLiteral("ui/showTileControls"), true).toBool();
     language = s.value(QStringLiteral("ui/language"), QStringLiteral("system")).toString();
+    twitchToken = TwitchAuth::loadToken();
+    twitchLogin = twitchToken.isEmpty() ? QString() : s.value(QStringLiteral("twitch/login")).toString();
 }
 
 void AppSettings::save() const
@@ -35,4 +38,9 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("playback/autostart"), autostartStreams);
     s.setValue(QStringLiteral("ui/showTileControls"), showTileControls);
     s.setValue(QStringLiteral("ui/language"), language);
+    // the token is stored separately (TwitchAuth::saveToken); never written here
+    if (twitchToken.isEmpty() || twitchLogin.isEmpty())
+        s.remove(QStringLiteral("twitch/login"));
+    else
+        s.setValue(QStringLiteral("twitch/login"), twitchLogin);
 }

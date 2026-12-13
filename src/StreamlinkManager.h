@@ -25,7 +25,9 @@ public:
     static QStringList remuxArgs();
 
     // Arguments to write <channel> at <quality> to stdout.
-    QStringList buildStreamArgs(const QString &channel, const QString &quality) const;
+    // authConfig: optional per-process config file (TwitchAuth::createStreamConfig) passed as --config.
+    QStringList buildStreamArgs(const QString &channel, const QString &quality,
+                                const QString &authConfig = {}) const;
     QProcessEnvironment environment() const;
 
     // Command line as a printable string with the proxy password masked.

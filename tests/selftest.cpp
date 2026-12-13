@@ -115,7 +115,7 @@ int main(int argc, char **argv)
         // per-process streamlink config
         const QString cfg = TwitchAuth::createStreamConfig("OAuth " + tok, td.path() + "/cfg");
         check(!cfg.isEmpty() && QFile::exists(cfg), "stream config created");
-        check(TwitchAuth::readSecretFile(cfg) == QByteArray("twitch-api-header=Authorization=OAuth " + tok.toUtf8() + "\n"),
+        check(TwitchAuth::readSecretFile(cfg) == QByteArray("twitch-api-header=Authorization=OAuth " + tok.toUtf8() + "\nwebbrowser=false\n"),
               "stream config content");
 #ifndef Q_OS_WIN
         check(fileMode(cfg) == 0600, QString("stream config mode is 0600 (got %1)").arg(fileMode(cfg), 0, 8));

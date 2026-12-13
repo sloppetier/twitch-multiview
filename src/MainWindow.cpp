@@ -4,6 +4,7 @@
 #include "SettingsDialog.h"
 #include "StreamTile.h"
 #include "StreamlinkManager.h"
+#include "TwitchAuth.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -368,8 +369,29 @@ void MainWindow::openSettings()
     const AppSettings old = m_settings;
     m_settings = dlg.result();
     m_settings.showTileControls = old.showTileControls;
+    const bool tokenChanged = old.twitchToken != m_settings.twitchToken;
+    if (tokenChanged && !TwitchAuth::saveToken(m_settings.twitchToken)) {
+        QMessageBox::warning(this, tr("Twitch account"),
+                             tr("Could not store the Twitch token securely; it will be used until you close the application."));
+        appendLog(tr("cannot store the Twitch token"));
+    }
     m_settings.save();
     updateStatus();
+    if (tokenChanged) {
+        appendLog(m_settings.twitchToken.isEmpty() ? tr("Twitch account: token removed")
+                                                   : tr("Twitch account: token changed"));
+        bool anyActive = false;
+        for (StreamTile *t : m_area->tiles())
+            anyActive = anyActive || t->isActive();
+        if (anyActive
+            && QMessageBox::question(this, tr("Twitch account"),
+                   tr("Restart the running streams now to apply the new account?\n(Streams started later use it automatically.)"))
+                == QMessageBox::Yes) {
+            for (StreamTile *t : m_area->tiles())
+                if (!t->channel().isEmpty() && !t->isSuspended())
+                    t->start();
+        }
+    }
     const bool restartNeeded = old.proxy != m_settings.proxy
         || old.customStreamlinkPath != m_settings.customStreamlinkPath
         || old.twitchLowLatency != m_settings.twitchLowLatency || old.extraArgs != m_settings.extraArgs
@@ -466,6 +488,9 @@ void MainWindow::updateStatus()
         s += QStringLiteral("  ·  Streamlink: %1").arg(exe);
     else
         s += QStringLiteral("  ·  Streamlink %1").arg(m_manager->managedVersion());
+    if (!m_settings.twitchToken.isEmpty())
+        s += m_settings.twitchLogin.isEmpty() ? tr("  ·  Twitch: account token set")
+                                              : tr("  ·  Twitch: %1").arg(m_settings.twitchLogin);
     if (m_settings.proxy.isEnabled())
         s += tr("  ·  Proxy: %1").arg(m_settings.proxy.toUrl(true));
     m_statusInfo->setText(s);

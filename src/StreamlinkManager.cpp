@@ -128,13 +128,18 @@ QString StreamlinkManager::qualityWithFallbacks(const QString &quality)
     return list.join(QLatin1Char(','));
 }
 
-QStringList StreamlinkManager::buildStreamArgs(const QString &channel, const QString &quality) const
+QStringList StreamlinkManager::buildStreamArgs(const QString &channel, const QString &quality,
+                                               const QString &authConfig) const
 {
     QStringList args;
     // Video goes to stdout (read by the app), log messages to stderr.
     args << QStringLiteral("--stdout")
          << QStringLiteral("--loglevel") << QStringLiteral("info")
          << QStringLiteral("--retry-open") << QStringLiteral("2");
+    // The Twitch token never goes on the command line (visible in ps / Task Manager):
+    // it is read from a private temporary config file.
+    if (!authConfig.isEmpty())
+        args << QStringLiteral("--config") << authConfig;
     if (m_settings->twitchLowLatency)
         args << QStringLiteral("--twitch-low-latency");
     if (m_settings->proxy.isEnabled())
