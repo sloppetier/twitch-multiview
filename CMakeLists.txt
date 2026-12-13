@@ -43,6 +43,7 @@ set(TMV_CORE_SOURCES
     src/ZipExtractor.cpp    src/ZipExtractor.h
     src/ProcessGuard.cpp    src/ProcessGuard.h
     src/I18n.cpp            src/I18n.h
+    src/TwitchAuth.cpp      src/TwitchAuth.h
     src/StreamlinkManager.cpp   src/StreamlinkManager.h
     src/StreamlinkInstaller.cpp src/StreamlinkInstaller.h
 )
@@ -62,6 +63,9 @@ set(TMV_SOURCES
 add_library(tmv_core STATIC ${TMV_CORE_SOURCES})
 target_link_libraries(tmv_core PUBLIC Qt6::Core Qt6::Network miniz)
 target_include_directories(tmv_core PUBLIC src)
+if(WIN32)
+    target_link_libraries(tmv_core PUBLIC crypt32)   # DPAPI for the stored Twitch token
+endif()
 
 qt_add_executable(TwitchMultiview WIN32 ${TMV_SOURCES})
 target_link_libraries(TwitchMultiview PRIVATE tmv_core

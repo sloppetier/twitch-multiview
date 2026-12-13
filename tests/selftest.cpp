@@ -3,11 +3,13 @@
 #include "I18n.h"
 #include "ProxyConfig.h"
 #include "StreamlinkInstaller.h"
+#include "TwitchAuth.h"
 #include "ZipExtractor.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QDirIterator>
 #include <QTextStream>
@@ -15,6 +17,15 @@
 // StreamlinkManager pulls in AppPaths/QSettings only; replicate the pure helpers here
 // by including the implementation's public statics.
 #include "StreamlinkManager.h"
+
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+static int fileMode(const QString &path)
+{
+    struct stat st;
+    return ::stat(QFile::encodeName(path).constData(), &st) == 0 ? int(st.st_mode & 0777) : -1;
+}
+#endif
 
 static int g_fail = 0;
 static void check(bool ok, const QString &what)
@@ -68,6 +79,68 @@ int main(int argc, char **argv)
     check(StreamlinkInstaller::pickAsset(assets) == "streamlink+ffmpeg-8.6.3-1-cp315-cp315-manylinux_2_28_x86_64.AppImage",
           "linux asset: " + StreamlinkInstaller::pickAsset(assets));
 #endif
+
+
+    // ---- Twitch auth token -------------------------------------------------------
+    {
+        const QString tok = "abcdefghij0123456789klmnopqrst"; // fake, 30 chars
+        check(TwitchAuth::normalizeToken(tok) == tok, "token: raw");
+        check(TwitchAuth::normalizeToken("  " + tok + "\n") == tok, "token: whitespace");
+        check(TwitchAuth::normalizeToken("OAuth " + tok) == tok, "token: OAuth prefix");
+        check(TwitchAuth::normalizeToken("oauth:" + tok) == tok, "token: oauth: prefix");
+        check(TwitchAuth::normalizeToken("\"" + tok + "\"") == tok, "token: double quotes");
+        check(TwitchAuth::normalizeToken("'OAuth " + tok + "'") == tok, "token: quoted OAuth");
+        check(TwitchAuth::normalizeToken("auth-token=" + tok + ";") == tok, "token: cookie pair");
+        check(TwitchAuth::normalizeToken("auth-token\t" + tok + "\t.twitch.tv\t/\tSession") == tok, "token: DevTools row");
+        check(TwitchAuth::normalizeToken("Authorization: OAuth " + tok).isEmpty() == false, "token: header-ish stays non-empty");
+        check(TwitchAuth::normalizeToken("   ").isEmpty(), "token: blank -> empty");
+        check(TwitchAuth::looksLikeToken(tok), "token: plausible");
+        check(!TwitchAuth::looksLikeToken("short"), "token: too short rejected");
+        check(!TwitchAuth::looksLikeToken("abc def ghi jkl mno pqr stu"), "token: spaces rejected");
+        check(!TwitchAuth::looksLikeToken("abcdefghij0123456789klmnopqrs$"), "token: bad char rejected");
+        const QString red = TwitchAuth::redact("header Authorization=OAuth " + tok + " and " + tok, tok);
+        check(!red.contains(tok) && red.contains("***"), "token: redact -> " + red);
+        check(!TwitchAuth::redact("x OAuth zzzzzzzzzzzzzzzzzzzz", {}).contains("zzzz"), "token: redact OAuth pattern without known token");
+
+        QTemporaryDir td;
+        // secret file: owner-only, atomic overwrite
+        const QString sf = td.path() + "/sub/twitch-token";
+        check(TwitchAuth::writeSecretFile(sf, "one\n"), "secret file written");
+        check(TwitchAuth::writeSecretFile(sf, tok.toUtf8()), "secret file overwritten");
+        check(TwitchAuth::readSecretFile(sf) == tok.toUtf8(), "secret file roundtrip");
+#ifndef Q_OS_WIN
+        check(fileMode(sf) == 0600, QString("secret file mode is 0600 (got %1)").arg(fileMode(sf), 0, 8));
+        check(QDir(td.path() + "/sub").entryList(QDir::Files).size() == 1, "no temp files left behind");
+#endif
+        // per-process streamlink config
+        const QString cfg = TwitchAuth::createStreamConfig("OAuth " + tok, td.path() + "/cfg");
+        check(!cfg.isEmpty() && QFile::exists(cfg), "stream config created");
+        check(TwitchAuth::readSecretFile(cfg) == QByteArray("twitch-api-header=Authorization=OAuth " + tok.toUtf8() + "\n"),
+              "stream config content");
+#ifndef Q_OS_WIN
+        check(fileMode(cfg) == 0600, QString("stream config mode is 0600 (got %1)").arg(fileMode(cfg), 0, 8));
+#endif
+        check(TwitchAuth::createStreamConfig("bad token!", td.path() + "/cfg").isEmpty(), "stream config refuses a malformed token");
+        TwitchAuth::cleanupStaleConfigs(td.path() + "/cfg");
+        check(!QFile::exists(cfg), "stale config removed");
+        const QString cfg2 = TwitchAuth::createStreamConfig(tok, td.path() + "/cfg");
+        TwitchAuth::removeStreamConfig(cfg2);
+        check(!QFile::exists(cfg2), "stream config removed");
+
+        // validate reply parsing
+        auto okr = TwitchAuth::parseValidateReply(200, R"({"client_id":"x","login":"someone","scopes":[],"user_id":"1","expires_in":5011271})");
+        check(okr.ok && okr.login == "someone" && okr.expiresInSeconds == 5011271, "validate: ok reply");
+        check(!TwitchAuth::parseValidateReply(401, R"({"status":401,"message":"invalid access token"})").ok, "validate: 401 -> error");
+        check(!TwitchAuth::parseValidateReply(0, {}, "Host not found").ok, "validate: network error");
+        check(!TwitchAuth::parseValidateReply(200, "<html>").ok, "validate: garbage -> error");
+        check(TwitchAuth::parseValidateReply(200, R"({"login":"a"})").expiresInSeconds == -1, "validate: no expiry");
+#ifdef Q_OS_WIN
+        const QByteArray blob = TwitchAuth::dpapiProtect(tok.toUtf8());
+        check(!blob.isEmpty() && !blob.contains(tok.toUtf8()), "DPAPI protect (blob does not contain the token)");
+        check(TwitchAuth::dpapiUnprotect(blob) == tok.toUtf8(), "DPAPI roundtrip");
+        check(TwitchAuth::dpapiUnprotect("garbage").isEmpty(), "DPAPI rejects garbage");
+#endif
+    }
 
     // zip extraction: argv[1] = zip file to extract (optional)
     if (argc > 1) {
