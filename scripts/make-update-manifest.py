@@ -170,7 +170,7 @@ def main():
                 is_exec = variant.startswith("linux") and bool(os.stat(full).st_mode & stat.S_IXUSR)
                 if digest in known:
                     url, dsize = known[digest]
-                    reused += 1
+                    reused += 1  # published by an earlier release, or shared with another package
                 else:
                     blob = f"f-{digest[:24]}.z"
                     blob_path = os.path.join(blob_dir, blob)
@@ -197,9 +197,9 @@ def main():
 
     with open(os.path.join(args.out, "new-blobs.txt"), "w") as f:
         for name in sorted(new_blobs):
-            f.write(new_blobs[name] + "\n")
+            f.write(os.path.abspath(new_blobs[name]) + "\n")
     blob_bytes = sum(os.path.getsize(p) for p in new_blobs.values())
-    print(f"new blobs: {len(new_blobs)} ({blob_bytes} bytes), reused from earlier releases: {reused}")
+    print(f"new blobs: {len(new_blobs)} ({blob_bytes} bytes); file entries reusing an existing blob: {reused}")
     if len(new_blobs) + 20 > 1000:
         sys.exit("too many assets for one GitHub release (limit 1000)")
 

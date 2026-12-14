@@ -677,6 +677,7 @@ void MainWindow::openUpdateDialog(const UpdateCheckResult *known)
 {
     auto *dlg = new UpdateDialog(m_settings.proxy, known, this);
     connect(dlg, &UpdateDialog::restartRequested, this, &MainWindow::restartAfterUpdate);
+    connect(dlg, &UpdateDialog::versionSkipped, m_updateButton, &QWidget::hide);
     dlg->show();
 }
 

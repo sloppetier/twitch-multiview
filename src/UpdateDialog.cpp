@@ -67,6 +67,7 @@ UpdateDialog::UpdateDialog(const ProxyConfig &proxy, const UpdateCheckResult *kn
     });
     connect(m_skip, &QPushButton::clicked, this, [this] {
         QSettings().setValue(QStringLiteral("updates/skipVersion"), m_res.latestVersion);
+        emit versionSkipped(m_res.latestVersion);
         close();
     });
     connect(m_retry, &QPushButton::clicked, this, &UpdateDialog::startCheck);

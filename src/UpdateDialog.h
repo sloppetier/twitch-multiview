@@ -23,6 +23,7 @@ public:
 signals:
     // Files are in place: the caller saves its state and starts `executable` again.
     void restartRequested(const QString &executable, const QString &version, bool streamlinkUpdate);
+    void versionSkipped(const QString &version);
 
 private:
     void startCheck();
