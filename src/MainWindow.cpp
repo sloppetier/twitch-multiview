@@ -645,7 +645,7 @@ void MainWindow::startupUpdateCheck()
             || found == s.value(QStringLiteral("updates/skipVersion")).toString())
             return;
         m_updateButton->setText(tr("⬆ Update %1 available").arg(found));
-        m_updateButton->disconnect();
+        disconnect(m_updateButton, &QToolButton::clicked, nullptr, nullptr);
         connect(m_updateButton, &QToolButton::clicked, this, [this] { openUpdateDialog(nullptr); });
         m_updateButton->show();
         return;
@@ -665,7 +665,7 @@ void MainWindow::startupUpdateCheck()
             return;
         appendLog(tr("Update available: %1").arg(res.latestVersion));
         m_updateButton->setText(tr("⬆ Update %1 available").arg(res.latestVersion));
-        m_updateButton->disconnect();
+        disconnect(m_updateButton, &QToolButton::clicked, nullptr, nullptr);
         connect(m_updateButton, &QToolButton::clicked, this, [this, res] { openUpdateDialog(&res); });
         m_updateButton->show();
         statusBar()->showMessage(tr("Twitch Multiview %1 is available — click “Update” in the status bar.").arg(res.latestVersion), 15000);

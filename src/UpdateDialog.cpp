@@ -81,7 +81,7 @@ UpdateDialog::UpdateDialog(const ProxyConfig &proxy, const UpdateCheckResult *kn
 
 QString UpdateDialog::formatSize(qint64 bytes)
 {
-    return QLocale().formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat);
+    return QLocale(I18n::current()).formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat);
 }
 
 void UpdateDialog::startCheck()

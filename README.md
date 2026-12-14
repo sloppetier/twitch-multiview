@@ -190,6 +190,34 @@ follows per page until all of them are loaded. It is an *unofficial* interface t
 then the panel shows a clear message (a smaller "live channels only" query is tried first), never a crash.
 The token is sent only to `gql.twitch.tv` and is never logged.
 
+## Updates
+
+Since **1.4.0** the app updates itself from the GitHub releases of this repository.
+
+<img src="docs/screenshots/update-dialog-en.png" alt="The update dialog" width="520">
+
+* At startup (at most every 12 hours, can be turned off in **Settings → Interface**) it quietly asks GitHub for the
+  newest release. If there is one, an **⬆ Update X available** button appears in the status bar. **Help → Check for
+  updates…** checks at any time.
+* The dialog shows **what changed** (the release notes in the UI language; if you skipped several versions, the notes
+  of all of them) and **how much will be downloaded**. Buttons: *Update and restart*, *Skip this version*, *Later*,
+  *Release page*.
+* **Only new and changed files are downloaded.** Every release publishes a small manifest per package
+  (`update-manifest-<package>.json`) with the sha256 of each app file; the app compares it with the files it has and
+  downloads just the different ones (compressed), so a typical update of the Windows build is a few MB instead of the
+  whole zip. The AppImage and the static Linux binary are single files and are replaced whole.
+* Everything goes through the **proxy from Settings** (HTTP or SOCKS5), like the Streamlink installer.
+* It is **safe**: files are downloaded into a staging folder next to the app, each one is checked against its sha256,
+  and only then swapped in (on Windows the running files are renamed to `*.tmv-old` and removed at the next start).
+  If anything fails, nothing is changed. Your settings, account token, `data/` folder and the Streamlink installed by
+  the app are never touched. The bundled Streamlink of the *full* packages is refreshed by the Streamlink installer
+  when a release ships a newer one.
+* If the app folder is not writable (e.g. installed by an administrator), the dialog says so and links to the release
+  page.
+* Versions **1.3.0 and older have no updater** — download 1.4.0 once by hand; later versions update themselves.
+
+Without a window: `TwitchMultiview --check-update` prints the plan, `--self-update` installs it.
+
 ## Building
 
 You need: CMake ≥ 3.21, a C++17 compiler, **Qt ≥ 6.5** with the **Qt Multimedia** module (FFmpeg backend) and
@@ -313,12 +341,15 @@ see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 | `src/StreamlinkInstaller.*`, `src/InstallDialog.*` | downloading/installing Streamlink with progress |
 | `src/SettingsDialog.*`, `src/AppSettings.*`, `src/ProxyConfig.*` | settings and proxy |
 | `src/ProcessGuard.*` | terminating the process tree (Job Object / process group) |
+| `src/UpdateCore.*`, `src/Updater.*`, `src/UpdateDialog.*` | self-update: versions, release notes, manifests, delta download, safe swap, dialog |
+| `scripts/make-update-manifest.py`, `docs/RELEASING.md` | building the update manifests and blobs for a release |
 | `src/ZipExtractor.*`, `third_party/miniz` | zip extraction without external dependencies |
 | `tests/selftest.cpp` | self-test: proxy URL, quality, release asset choice, zip extraction, language matching |
 
 Command line: `--channels a,b,c`, `--layout 2x2|3x3|1x1|2x1|1x2|main-right|main-bottom|main-corner|auto`,
 `--no-restore`, `--lang system|en|ru|…` (UI language for this run), `--install-streamlink` (install/update Streamlink
-without a window), `--print-command <channel>` (show the streamlink command line with the current settings).
+without a window), `--print-command <channel>` (show the streamlink command line with the current settings), `--check-update` / `--self-update`
+(check for / install an update without a window).
 
 ## License
 
