@@ -266,7 +266,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -QtDir C:\Qt\
 Скрипт сам подключит окружение Visual Studio (vswhere + vcvars64) или MinGW из `C:\Qt\Tools`, соберёт
 Release, прогонит самотест, вызовет `windeployqt`, докопирует DLL FFmpeg и (для MSVC) runtime
 `msvcp140/vcruntime140` прямо в папку — VC++ Redistributable ставить не нужно. Результат:
-`dist\TwitchMultiview-1.2.0-win64\` и `dist\TwitchMultiview-1.2.0-win64.zip` — переносимая папка,
+`dist\TwitchMultiview-1.3.0-win64\` и `dist\TwitchMultiview-1.3.0-win64.zip` — переносимая папка,
 запускается на любом Windows 10/11 x64 без установки Qt.
 
 Статическая сборка под Windows (один exe): соберите Qt статически
