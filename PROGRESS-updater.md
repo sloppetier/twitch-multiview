@@ -5,7 +5,7 @@
 - [x] 3. UI: update dialog, Help menu, startup check, settings, RU translation
 - [x] 4. scripts/make-update-manifest.py + docs/RELEASING.md
 - [x] 5. E2E with mock GitHub (Linux static, AppImage, Wine), proxy, corrupted blob rollback
-- [ ] 6. Docs/screenshots, release v1.4.0
+- [x] 6. Docs/screenshots, release v1.4.0
 
 ## Design notes
 - Bundled Streamlink (data/streamlink, ~2000-2800 files) is NOT blob-listed (GitHub limit 1000 assets/release);
@@ -22,3 +22,11 @@
 - Not writable folder -> clear error; rate limit 403 -> message with reset time; offline -> message
 - Proxy: HTTP CONNECT and SOCKS5 to api.github.com seen in proxy log; Qt bypasses proxies for loopback, so the mock
   download path through a proxy is verified against the real release instead (1.3.99 test build -> real v1.4.0)
+- Real release: a 1.3.99 test build (variant linux-x86_64-static) updated itself to the published v1.4.0 through
+  HTTP proxy (CONNECT api.github.com, github.com, release-assets.githubusercontent.com) and through SOCKS5; with
+  READMEs already present only 4 of 7 files were fetched.
+
+## Release v1.4.0
+- commit ef2ea2b56cc12175f0d4e0c0a85292942cfa7be7, https://github.com/sloppetier/twitch-multiview/releases/tag/v1.4.0
+- 44 assets: 6 packages/SHA256SUMS + 5 manifests + 33 blobs (45 MB); all public downloads verified (sha256sum -c,
+  every manifest URL decompressed and hashed)
