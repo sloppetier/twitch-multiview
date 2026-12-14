@@ -74,4 +74,5 @@ private:
     QComboBox *m_language = nullptr;
     QSpinBox *m_followsRefresh = nullptr;
     QCheckBox *m_followsNotify = nullptr;
+    QCheckBox *m_updatesOnStart = nullptr;
 };

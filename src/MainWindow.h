@@ -13,6 +13,8 @@ class QDockWidget;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
+class QToolButton;
+struct UpdateCheckResult;
 class StreamTile;
 class StreamlinkManager;
 
@@ -56,6 +58,10 @@ private:
     void offerInstallIfMissing();
     void appendLog(const QString &line);
     void updateStatus();
+    void startupUpdateCheck();
+    void openUpdateDialog(const UpdateCheckResult *known);
+    void restartAfterUpdate(const QString &executable, const QString &version, bool streamlinkUpdate);
+    void afterUpdateStart();
 
     AppSettings m_settings;
     StreamlinkManager *m_manager = nullptr;
@@ -69,6 +75,7 @@ private:
     FollowedPanel *m_followed = nullptr;
     bool m_followedWasVisible = false;
     QLabel *m_statusInfo = nullptr;
+    QToolButton *m_updateButton = nullptr;
     QAction *m_tileControlsAction = nullptr;
     QAction *m_fullscreenAction = nullptr;
     QPointer<StreamTile> m_audioTile;

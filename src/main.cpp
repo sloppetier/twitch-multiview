@@ -5,6 +5,7 @@
 #include "StreamlinkInstaller.h"
 #include "StreamlinkManager.h"
 #include "TwitchAuth.h"
+#include "Updater.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -138,6 +139,62 @@ int runHeadlessInstall(QApplication &app)
     app.exec();
     return rc;
 }
+// Headless updater: --check-update prints what an update would do; --self-update also applies it.
+int runHeadlessUpdate(QApplication &app, bool apply)
+{
+    AppSettings settings;
+    settings.load();
+    QTextStream out(stdout);
+    const UpdateTarget target = UpdateTarget::current();
+    out << "current: " << target.currentVersion << " variant: " << (target.variant.isEmpty() ? QStringLiteral("-") : target.variant)
+        << " proxy: " << (settings.proxy.isEnabled() ? QStringLiteral("on") : QStringLiteral("off")) << Qt::endl;
+    UpdateChecker checker(settings.proxy, target, I18n::current());
+    int rc = 1;
+    QObject::connect(&checker, &UpdateChecker::finished, [&](const UpdateCheckResult &res) {
+        if (res.status == UpdateCheckResult::Error) {
+            out << "ERROR: " << res.error << Qt::endl;
+            app.exit(1);
+            return;
+        }
+        if (res.status == UpdateCheckResult::UpToDate) {
+            out << "up to date" << Qt::endl;
+            app.exit(0);
+            return;
+        }
+        out << "available: " << res.latestVersion << " " << res.releasePage << Qt::endl;
+        if (!res.canAutoUpdate) {
+            out << "manual update only: " << res.manualReason << Qt::endl;
+            app.exit(apply ? 2 : 0);
+            return;
+        }
+        for (const UpdateCore::PlanItem &it : res.plan.items) {
+            if (it.action == UpdateCore::Action::Keep)
+                continue;
+            out << (it.action == UpdateCore::Action::Download ? "  download " : "  remove   ") << it.file.path;
+            if (it.action == UpdateCore::Action::Download)
+                out << " (" << it.file.downloadSize << " bytes)";
+            out << Qt::endl;
+        }
+        out << "plan: " << res.plan.downloads << " files to download, " << res.plan.downloadBytes << " bytes, "
+            << res.plan.removals << " to remove" << (res.streamlinkUpdate ? ", bundled Streamlink update" : "") << Qt::endl;
+        if (!apply) {
+            app.exit(0);
+            return;
+        }
+        auto *inst = new UpdateInstaller(settings.proxy, target, res, &app);
+        QObject::connect(inst, &UpdateInstaller::finished, [&](bool ok, const QString &err) {
+            QString msg = err;
+            if (msg.startsWith(UpdateInstaller::notWritableMarker()))
+                msg = QStringLiteral("the application folder cannot be written: ") + msg.mid(UpdateInstaller::notWritableMarker().size());
+            out << (ok ? QStringLiteral("OK: updated to %1").arg(res.latestVersion) : QStringLiteral("ERROR: ") + msg) << Qt::endl;
+            app.exit(ok ? 0 : 1);
+        });
+        inst->start();
+    });
+    checker.check();
+    rc = app.exec();
+    return rc;
+}
 }
 
 int main(int argc, char *argv[])
@@ -177,7 +234,11 @@ int main(int argc, char *argv[])
     QCommandLineOption langOpt(QStringLiteral("lang"),
                                QStringLiteral("UI language for this run: system, or a code such as en, ru."),
                                QStringLiteral("code"));
-    parser.addOptions({channelsOpt, layoutOpt, noRestoreOpt, installOpt, printCmdOpt, langOpt});
+    QCommandLineOption checkUpdOpt(QStringLiteral("check-update"),
+                                   QStringLiteral("Check GitHub for a newer version, print the update plan and exit."));
+    QCommandLineOption selfUpdOpt(QStringLiteral("self-update"),
+                                  QStringLiteral("Download and install the newest version (only changed files) and exit."));
+    parser.addOptions({channelsOpt, layoutOpt, noRestoreOpt, installOpt, printCmdOpt, langOpt, checkUpdOpt, selfUpdOpt});
     parser.process(app);
 
     // UI language: --lang > saved setting > system locale > English.
@@ -189,6 +250,16 @@ int main(int argc, char *argv[])
     }
 
     setupPlatformFallbacks();
+    // leftovers of a previous update (*.tmv-old files that were still in use, staging folder)
+    {
+        const UpdateTarget t = UpdateTarget::current();
+        if (!t.appImagePath.isEmpty())
+            UpdateCore::cleanupOldFiles(QFileInfo(t.appImagePath).absolutePath(), false);
+        else if (!t.variant.isEmpty())
+            UpdateCore::cleanupOldFiles(t.appDir, true);
+    }
+    if (parser.isSet(checkUpdOpt) || parser.isSet(selfUpdOpt))
+        return runHeadlessUpdate(app, parser.isSet(selfUpdOpt));
     if (parser.isSet(installOpt))
         return runHeadlessInstall(app);
 

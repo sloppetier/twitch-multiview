@@ -28,6 +28,7 @@ struct AppSettings {
     // "Followed" panel (needs the account token)
     int followsRefreshMinutes = 2;  // 0 = only on the Refresh button
     bool followsNotifyLive = true;  // status-bar message when a followed channel goes live
+    bool updatesCheckOnStart = true; // look for a new release on GitHub at startup (at most every 12 h)
 
     void load();
     void save() const;

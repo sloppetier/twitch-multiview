@@ -1,6 +1,6 @@
 # PROGRESS — self-update (v1.4.0)
 
-- [ ] 1. Core: version compare, notes language extraction, manifest parse/plan, safe apply + rollback, selftests
+- [x] 1. Core: version compare, notes language extraction, manifest parse/plan, safe apply + rollback, selftests
 - [ ] 2. Network: checker (releases list, manifest, SHA256SUMS), downloader; headless --check-update / --self-update
 - [ ] 3. UI: update dialog, Help menu, startup check, settings, RU translation
 - [ ] 4. scripts/make-update-manifest.py + docs/RELEASING.md

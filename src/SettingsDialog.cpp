@@ -461,6 +461,10 @@ QWidget *SettingsDialog::buildInterfacePage()
     m_followsNotify = new QCheckBox(tr("Show a message when a followed channel goes live"), page);
     m_followsNotify->setChecked(m_settings.followsNotifyLive);
     form->addRow(m_followsNotify);
+    m_updatesOnStart = new QCheckBox(tr("Check for updates at startup"), page);
+    m_updatesOnStart->setChecked(m_settings.updatesCheckOnStart);
+    m_updatesOnStart->setToolTip(tr("Looks for a new release on GitHub (through the proxy, if one is set) at most every 12 hours"));
+    form->addRow(m_updatesOnStart);
     return page;
 }
 
@@ -470,6 +474,7 @@ AppSettings SettingsDialog::result() const
     s.language = m_language->currentData().toString();
     s.followsRefreshMinutes = m_followsRefresh->value();
     s.followsNotifyLive = m_followsNotify->isChecked();
+    s.updatesCheckOnStart = m_updatesOnStart->isChecked();
     s.twitchToken = twitchTokenFromUi();
     if (s.twitchToken.isEmpty())
         s.twitchLogin.clear();

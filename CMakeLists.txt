@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(TwitchMultiview VERSION 1.3.0 LANGUAGES C CXX)
+project(TwitchMultiview VERSION 1.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -46,6 +46,7 @@ set(TMV_CORE_SOURCES
     src/TwitchAuth.cpp      src/TwitchAuth.h
     src/TwitchFollows.cpp   src/TwitchFollows.h
     src/UpdateCore.cpp      src/UpdateCore.h
+    src/Updater.cpp         src/Updater.h
     src/StreamlinkManager.cpp   src/StreamlinkManager.h
     src/StreamlinkInstaller.cpp src/StreamlinkInstaller.h
 )
@@ -59,11 +60,13 @@ set(TMV_SOURCES
     src/InstallDialog.cpp       src/InstallDialog.h
     src/SettingsDialog.cpp      src/SettingsDialog.h
     src/FollowedPanel.cpp       src/FollowedPanel.h
+    src/UpdateDialog.cpp        src/UpdateDialog.h
     src/SoftwareVideoWidget.cpp src/SoftwareVideoWidget.h
     resources/resources.qrc
 )
 
 add_library(tmv_core STATIC ${TMV_CORE_SOURCES})
+target_compile_definitions(tmv_core PUBLIC TMV_VERSION="${PROJECT_VERSION}")
 target_link_libraries(tmv_core PUBLIC Qt6::Core Qt6::Network miniz)
 target_include_directories(tmv_core PUBLIC src)
 if(WIN32)
@@ -73,7 +76,6 @@ endif()
 qt_add_executable(TwitchMultiview WIN32 ${TMV_SOURCES})
 target_link_libraries(TwitchMultiview PRIVATE tmv_core
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Multimedia Qt6::MultimediaWidgets)
-target_compile_definitions(TwitchMultiview PRIVATE TMV_VERSION="${PROJECT_VERSION}")
 
 if(WIN32)
     target_sources(TwitchMultiview PRIVATE resources/app.rc)

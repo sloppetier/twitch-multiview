@@ -265,7 +265,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -QtDir C:\Qt\
 The script sets up the Visual Studio environment (vswhere + vcvars64) or MinGW from `C:\Qt\Tools` itself, builds
 Release, runs the self-test, calls `windeployqt`, copies the FFmpeg DLLs and (for MSVC) the
 `msvcp140/vcruntime140` runtime right into the folder — no VC++ Redistributable needed. Result:
-`dist\TwitchMultiview-1.3.0-win64\` and `dist\TwitchMultiview-1.3.0-win64.zip` — a portable folder
+`dist\TwitchMultiview-1.4.0-win64\` and `dist\TwitchMultiview-1.4.0-win64.zip` — a portable folder
 that runs on any Windows 10/11 x64 without installing Qt.
 
 Static build for Windows (a single exe): build Qt statically

@@ -23,6 +23,12 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QDir>
+#include <QProcess>
+#include <QToolButton>
+#include "UpdateDialog.h"
+#include "Updater.h"
+#include "I18n.h"
 #include <QStatusBar>
 #include <QStyle>
 #include <QTimer>
@@ -41,6 +47,8 @@ MainWindow::MainWindow(const StartupOptions &opts, QWidget *parent) : QMainWindo
     updateStatus();
     connect(m_manager, &StreamlinkManager::installationChanged, this, &MainWindow::updateStatus);
     QTimer::singleShot(800, this, &MainWindow::offerInstallIfMissing);
+    QTimer::singleShot(1500, this, &MainWindow::afterUpdateStart);
+    QTimer::singleShot(4000, this, &MainWindow::startupUpdateCheck);
 }
 
 MainWindow::~MainWindow() = default;
@@ -87,6 +95,12 @@ void MainWindow::buildUi()
 
     m_statusInfo = new QLabel(this);
     statusBar()->addPermanentWidget(m_statusInfo);
+    m_updateButton = new QToolButton(this);
+    m_updateButton->setObjectName(QStringLiteral("UpdateButton"));
+    m_updateButton->setAutoRaise(true);
+    m_updateButton->setCursor(Qt::PointingHandCursor);
+    m_updateButton->hide();
+    statusBar()->addPermanentWidget(m_updateButton);
 }
 
 void MainWindow::buildActions()
@@ -202,6 +216,8 @@ void MainWindow::buildActions()
     addActions(m_layoutGroup->actions());
 
     auto *helpMenu = menuBar()->addMenu(tr("&Help"));
+    auto *checkUpd = helpMenu->addAction(tr("Check for updates…"));
+    connect(checkUpd, &QAction::triggered, this, [this] { openUpdateDialog(nullptr); });
     auto *about = helpMenu->addAction(tr("About"));
     connect(about, &QAction::triggered, this, [this] {
         QMessageBox::about(this, tr("About"),
@@ -612,4 +628,83 @@ void MainWindow::closeEvent(QCloseEvent *e)
     for (StreamTile *t : m_area->tiles())
         t->stop();
     e->accept();
+}
+
+// ---------------------------------------------------------------- self-update
+void MainWindow::startupUpdateCheck()
+{
+    if (!m_settings.updatesCheckOnStart)
+        return;
+    QSettings s;
+    const QDateTime last = s.value(QStringLiteral("updates/lastCheck")).toDateTime();
+    if (!UpdateCore::testMode() && last.isValid() && last.secsTo(QDateTime::currentDateTimeUtc()) < 12 * 3600) {
+        // checked recently: still offer what that check found
+        const QString found = s.value(QStringLiteral("updates/lastFound")).toString();
+        if (found.isEmpty() || UpdateCore::compareVersions(found, QStringLiteral(TMV_VERSION)) <= 0
+            || found == s.value(QStringLiteral("updates/skipVersion")).toString())
+            return;
+        m_updateButton->setText(tr("⬆ Update %1 available").arg(found));
+        m_updateButton->disconnect();
+        connect(m_updateButton, &QToolButton::clicked, this, [this] { openUpdateDialog(nullptr); });
+        m_updateButton->show();
+        return;
+    }
+    auto *checker = new UpdateChecker(m_settings.proxy, UpdateTarget::current(), I18n::current(), this);
+    connect(checker, &UpdateChecker::finished, this, [this, checker](const UpdateCheckResult &res) {
+        checker->deleteLater();
+        QSettings s;
+        if (res.status == UpdateCheckResult::Error) {
+            appendLog(tr("Update check failed: %1").arg(res.error));
+            return; // offline / rate limit: silent, try again next start
+        }
+        s.setValue(QStringLiteral("updates/lastCheck"), QDateTime::currentDateTimeUtc());
+        s.setValue(QStringLiteral("updates/lastFound"), res.status == UpdateCheckResult::Available ? res.latestVersion : QString());
+        if (res.status != UpdateCheckResult::Available
+            || res.latestVersion == s.value(QStringLiteral("updates/skipVersion")).toString())
+            return;
+        appendLog(tr("Update available: %1").arg(res.latestVersion));
+        m_updateButton->setText(tr("⬆ Update %1 available").arg(res.latestVersion));
+        m_updateButton->disconnect();
+        connect(m_updateButton, &QToolButton::clicked, this, [this, res] { openUpdateDialog(&res); });
+        m_updateButton->show();
+        statusBar()->showMessage(tr("Twitch Multiview %1 is available — click “Update” in the status bar.").arg(res.latestVersion), 15000);
+    });
+    checker->check();
+}
+
+void MainWindow::openUpdateDialog(const UpdateCheckResult *known)
+{
+    auto *dlg = new UpdateDialog(m_settings.proxy, known, this);
+    connect(dlg, &UpdateDialog::restartRequested, this, &MainWindow::restartAfterUpdate);
+    dlg->show();
+}
+
+void MainWindow::restartAfterUpdate(const QString &executable, const QString &version, bool streamlinkUpdate)
+{
+    QSettings s;
+    s.setValue(QStringLiteral("updates/justUpdatedTo"), version);
+    s.setValue(QStringLiteral("updates/pendingStreamlink"), streamlinkUpdate);
+    s.remove(QStringLiteral("updates/lastFound"));
+    s.sync();
+    appendLog(tr("Updated to %1, restarting %2").arg(version, QDir::toNativeSeparators(executable)));
+    close(); // saves the window state and stops the streams
+    if (!QProcess::startDetached(executable, {}))
+        QMessageBox::warning(nullptr, tr("Software update"),
+                             tr("The update was installed, but the application could not be started again. Please start it manually."));
+    qApp->quit();
+}
+
+void MainWindow::afterUpdateStart()
+{
+    QSettings s;
+    const QString updated = s.value(QStringLiteral("updates/justUpdatedTo")).toString();
+    if (updated.isEmpty())
+        return;
+    s.remove(QStringLiteral("updates/justUpdatedTo"));
+    statusBar()->showMessage(tr("Updated to Twitch Multiview %1.").arg(QStringLiteral(TMV_VERSION)), 15000);
+    appendLog(tr("Updated to Twitch Multiview %1.").arg(QStringLiteral(TMV_VERSION)));
+    if (s.value(QStringLiteral("updates/pendingStreamlink")).toBool()) {
+        s.remove(QStringLiteral("updates/pendingStreamlink"));
+        runInstaller(m_settings.proxy); // bundled Streamlink: the release ships a newer one
+    }
 }
