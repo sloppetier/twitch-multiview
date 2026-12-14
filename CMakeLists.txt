@@ -45,6 +45,7 @@ set(TMV_CORE_SOURCES
     src/I18n.cpp            src/I18n.h
     src/TwitchAuth.cpp      src/TwitchAuth.h
     src/TwitchFollows.cpp   src/TwitchFollows.h
+    src/UpdateCore.cpp      src/UpdateCore.h
     src/StreamlinkManager.cpp   src/StreamlinkManager.h
     src/StreamlinkInstaller.cpp src/StreamlinkInstaller.h
 )

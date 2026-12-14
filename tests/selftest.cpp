@@ -1,5 +1,6 @@
 // Small non-GUI checks: proxy URL building, quality fallbacks, channel parsing,
 // release asset selection and zip extraction (the Windows install path).
+#include "UpdateCore.h"
 #include "I18n.h"
 #include "ProxyConfig.h"
 #include "StreamlinkInstaller.h"
@@ -211,6 +212,123 @@ int main(int argc, char **argv)
         ff.close();
         check(parseFixtureFile(ff.fileName()).channels.size() == 3, "follows: fixture file parsed");
         check(parseFixtureFile(fd.path() + "/missing.json").error != FollowsError::None, "follows: missing fixture -> error");
+    }
+
+    // ---------------------------------------------------------------- self-update core
+    {
+        using namespace UpdateCore;
+        check(compareVersions("1.4.0", "1.3.0") > 0, "upd: 1.4.0 > 1.3.0");
+        check(compareVersions("v1.2.10", "1.2.9") > 0, "upd: v1.2.10 > 1.2.9 (numeric)");
+        check(compareVersions("1.4", "1.4.0") == 0, "upd: 1.4 == 1.4.0");
+        check(compareVersions("1.4.0-rc1", "1.4.0") < 0, "upd: pre-release sorts lower");
+        check(compareVersions("8.6.3-2", "8.6.3-1") > 0, "upd: 8.6.3-2 > 8.6.3-1");
+        check(compareVersions("1.3.9", "1.10.0") < 0, "upd: 1.3.9 < 1.10.0");
+
+        const QString md = "# Twitch Multiview 1.4.1\n\nCommon line\n\n<!-- lang:en -->\n### New\n- English item\n"
+                           "<!-- lang:ru -->\n### Новое\n- Русский пункт\n";
+        const QString en = notesForLanguage(md, "en"), ru = notesForLanguage(md, "ru"), de = notesForLanguage(md, "de");
+        check(en.contains("English item") && !en.contains("Русский") && en.contains("Common line"), "upd: notes en section");
+        check(ru.contains("Русский пункт") && !ru.contains("English item"), "upd: notes ru section");
+        check(de == en, "upd: unknown language falls back to English");
+        const QString old = "Intro\n\n## English\n\nEN text\n\n## Русский\n\nRU text\n";
+        check(notesForLanguage(old, "ru").contains("RU text") && !notesForLanguage(old, "ru").contains("EN text"),
+              "upd: legacy '## Русский' heading");
+        check(notesForLanguage("plain notes", "ru") == "plain notes", "upd: notes without markers kept whole");
+
+        const QByteArray rel = R"([
+          {"tag_name":"v1.4.2","name":"Twitch Multiview 1.4.2","body":"<!-- lang:en -->\nfix two\n<!-- lang:ru -->\nисправление два","draft":false,"prerelease":false,
+           "assets":[{"name":"update-manifest-appimage.json","browser_download_url":"https://github.com/x/y","size":10}]},
+          {"tag_name":"v1.5.0-beta","name":"beta","body":"beta","draft":false,"prerelease":true,"assets":[]},
+          {"tag_name":"v1.4.1","name":"","body":"# Title\n<!-- lang:en -->\nfix one\n<!-- lang:ru -->\nисправление один","draft":false,"prerelease":false,"assets":[]},
+          {"tag_name":"v1.4.0","name":"Twitch Multiview 1.4.0","body":"x","draft":false,"prerelease":false,"assets":[]}
+        ])";
+        const QList<ReleaseInfo> all = parseReleases(rel);
+        const QList<ReleaseInfo> newer = newerReleases(all, "1.4.0");
+        check(all.size() == 4 && newer.size() == 2 && newer[0].version == "1.4.2" && newer[1].version == "1.4.1",
+              "upd: newer releases (skip pre-release, newest first)");
+        check(newer[0].assetUrls.value("update-manifest-appimage.json") == "https://github.com/x/y", "upd: asset urls");
+        const QString comb = combinedNotes(newer, "ru");
+        check(comb.contains("исправление два") && comb.contains("исправление один") && !comb.contains("fix one")
+                  && !comb.contains("# Title") && comb.indexOf("1.4.2") < comb.indexOf("1.4.1"),
+              "upd: combined notes of skipped versions");
+        check(parseReleases("{\"message\":\"API rate limit exceeded\"}").isEmpty(), "upd: error object -> no releases");
+
+        check(isSafeRelativePath("TwitchMultiview.exe") && isSafeRelativePath("platforms/qwindows.dll"), "upd: safe paths");
+        check(!isSafeRelativePath("../evil") && !isSafeRelativePath("/etc/passwd") && !isSafeRelativePath("C:/x")
+                  && !isSafeRelativePath("a\\b") && !isSafeRelativePath("data/settings.ini")
+                  && !isSafeRelativePath("Data/streamlink/x") && !isSafeRelativePath("update-installed.json")
+                  && !isSafeRelativePath("a//b") && !isSafeRelativePath("portable.txt"),
+              "upd: unsafe paths rejected");
+
+        const QString h1 = QString(64, 'a'), h2 = QString(64, 'b'), h3 = QString(64, 'c'), h4 = QString(64, 'd');
+        const QByteArray man = QString(R"({"format":1,"version":"1.4.1","variant":"linux-x86_64-static","streamlink":"",
+          "files":[{"path":"TwitchMultiview","sha256":"%1","size":1000,"download_size":400,"url":"https://github.com/b1","compression":"zlib","exec":true},
+                   {"path":"lib/same.so","sha256":"%2","size":50,"url":"https://github.com/b2","compression":"zlib"},
+                   {"path":"lib/new.so","sha256":"%3","size":70,"download_size":30,"url":"https://github.com/b3","compression":"zlib"}]})")
+                                   .arg(h1, h2, h3).toUtf8();
+        QString err;
+        const Manifest m = parseManifest(man, &err);
+        check(m.valid && m.files.size() == 3 && m.files[0].exec && m.files[0].downloadSize == 400, "upd: manifest parsed " + err);
+        QHash<QString, QString> local{{"TwitchMultiview", h4}, {"lib/same.so", h2}, {"lib/gone.so", h4}, {"mine.txt", h4}};
+        const Plan plan = makePlan(m, local, {"TwitchMultiview", "lib/same.so", "lib/gone.so", "data/x"});
+        int dl = 0, keep = 0, rm = 0;
+        QStringList dlPaths, rmPaths;
+        for (const PlanItem &it : plan.items) {
+            if (it.action == Action::Download) { ++dl; dlPaths << it.file.path; }
+            if (it.action == Action::Keep) ++keep;
+            if (it.action == Action::Remove) { ++rm; rmPaths << it.file.path; }
+        }
+        check(dl == 2 && dlPaths.contains("TwitchMultiview") && dlPaths.contains("lib/new.so"), "upd: plan downloads changed + new");
+        check(keep == 1, "upd: plan keeps unchanged");
+        check(rm == 1 && rmPaths == QStringList{"lib/gone.so"}, "upd: plan removes only recorded files (not data/, not unknown)");
+        check(plan.downloadBytes == 430 && plan.totalBytes == 1120, "upd: plan sizes");
+        QString err2;
+        check(!parseManifest(QByteArray(man).replace("lib/new.so", "../new.so"), &err2).valid, "upd: manifest with .. rejected");
+        check(!parseManifest(QByteArray(man).replace("\"format\":1", "\"format\":2")).valid, "upd: unknown format rejected");
+        const Manifest back = parseManifest(QByteArray(man).replace("TwitchMultiview\"", "TwitchMultiview\""));
+        QString var, ver;
+        check(recordedPaths(installedRecord(back), &var, &ver).size() == 3 && var == "linux-x86_64-static" && ver == "1.4.1",
+              "upd: installed record round trip");
+
+        bool ok = false;
+        const QByteArray payload = QByteArray("hello updater ").repeated(100);
+        check(decompress(qCompress(payload, 9), "zlib", &ok) == payload && ok, "upd: qCompress blob decompressed");
+        QByteArray broken = qCompress(payload, 9);
+        broken[broken.size() / 2] = char(broken[broken.size() / 2] ^ 0x55);
+        decompress(broken, "zlib", &ok);
+        const bool brokenDetected = !ok || sha256Hex(decompress(broken, "zlib", &ok)) != sha256Hex(payload);
+        check(brokenDetected, "upd: corrupted blob detected");
+
+        check(isAllowedDownloadUrl(QUrl("https://github.com/sloppetier/twitch-multiview/releases/download/v1.4.0/f-1.z")),
+              "upd: release asset url allowed");
+        check(!isAllowedDownloadUrl(QUrl("https://example.com/sloppetier/twitch-multiview/releases/download/v1/x"))
+                  && !isAllowedDownloadUrl(QUrl("http://github.com/sloppetier/twitch-multiview/releases/download/v1/x"))
+                  && !isAllowedDownloadUrl(QUrl("https://github.com/other/repo/releases/download/v1/x")),
+              "upd: foreign urls rejected");
+
+        // swap + rollback on a real folder
+        QTemporaryDir td;
+        const QString d = td.path();
+        auto put = [](const QString &p, const QByteArray &c) { QDir().mkpath(QFileInfo(p).absolutePath()); QFile f(p); f.open(QIODevice::WriteOnly); f.write(c); };
+        auto get = [](const QString &p) { QFile f(p); f.open(QIODevice::ReadOnly); return f.readAll(); };
+        put(d + "/app", "old app"); put(d + "/lib/a", "old a"); put(d + "/gone", "gone");
+        put(d + "/.tmv-update/app", "new app"); put(d + "/.tmv-update/lib/a", "new a"); put(d + "/.tmv-update/lib/b", "new b");
+        QString serr;
+        const bool swapped = applySwap({{d + "/app", d + "/.tmv-update/app", true}, {d + "/lib/a", d + "/.tmv-update/lib/a", false},
+                                        {d + "/lib/b", d + "/.tmv-update/lib/b", false}, {d + "/gone", QString(), false}}, &serr);
+        check(swapped && get(d + "/app") == "new app" && get(d + "/lib/a") == "new a" && get(d + "/lib/b") == "new b"
+                  && !QFileInfo::exists(d + "/gone") && !QFileInfo::exists(d + "/app.tmv-old"),
+              "upd: swap applied " + serr);
+#ifndef Q_OS_WIN
+        check(QFileInfo(d + "/app").isExecutable(), "upd: exec bit set");
+#endif
+        put(d + "/.tmv-update/app", "newer app");
+        const bool failed = applySwap({{d + "/app", d + "/.tmv-update/app", true}, {d + "/lib/a", d + "/.tmv-update/missing", false}}, &serr);
+        check(!failed && get(d + "/app") == "new app" && get(d + "/lib/a") == "new a" && !QFileInfo::exists(d + "/app.tmv-old"),
+              "upd: failed swap rolled back");
+        put(d + "/x.dll.tmv-old", "1"); put(d + "/sub/y.tmv-old2", "1"); put(d + "/data/keep.tmv-old", "1");
+        check(cleanupOldFiles(d) == 2 && QFileInfo::exists(d + "/data/keep.tmv-old") && !QFileInfo::exists(d + "/.tmv-update"),
+              "upd: cleanup removes leftovers, not data/");
     }
 
     // zip extraction: argv[1] = zip file to extract (optional)

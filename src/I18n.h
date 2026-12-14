@@ -26,6 +26,9 @@ QString resolve(const QString &setting);
 // Installs the application translation and Qt's own (qtbase) translation for `code`.
 void install(QCoreApplication &app, const QString &code);
 
+// Code of the installed UI language ("en" before install()).
+QString current();
+
 constexpr const char *kSystem = "system";
 
 } // namespace I18n

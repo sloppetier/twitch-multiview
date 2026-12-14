@@ -74,8 +74,13 @@ QString I18n::resolve(const QString &setting)
     return matchLanguage({s}, avail);
 }
 
+static QString g_currentLanguage = QStringLiteral("en");
+
+QString I18n::current() { return g_currentLanguage; }
+
 void I18n::install(QCoreApplication &app, const QString &code)
 {
+    g_currentLanguage = code.isEmpty() ? QStringLiteral("en") : code;
     static QTranslator *appTr = nullptr;
     static QTranslator *qtTr = nullptr;
     delete appTr;
