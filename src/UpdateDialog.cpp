@@ -137,10 +137,11 @@ void UpdateDialog::showResult(const UpdateCheckResult &res)
     if (res.plan.downloads == 0)
         info = tr("All files are already up to date; only the version record changes.");
     else
-        info = tr("Download: %n changed file(s), %1 (the full version is %2).", nullptr, res.plan.downloads)
-                   .arg(formatSize(res.plan.downloadBytes), formatSize(res.plan.totalBytes));
+        info = tr("Download: <b>%1</b> — only new and changed files: %2 of %3 (the full version is %4).")
+                   .arg(formatSize(res.plan.downloadBytes)).arg(res.plan.downloads).arg(res.manifest.files.size())
+                   .arg(formatSize(res.plan.totalBytes));
     if (res.plan.removals > 0)
-        info += QLatin1Char(' ') + tr("%n old file(s) will be removed.", nullptr, res.plan.removals);
+        info += QLatin1Char(' ') + tr("Files no longer needed: %1 (will be removed).").arg(res.plan.removals);
     if (res.streamlinkUpdate)
         info += QStringLiteral("<br>") + tr("The bundled Streamlink will be updated to %1 after the restart.")
                                             .arg(res.manifest.streamlinkVersion.toHtmlEscaped());

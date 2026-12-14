@@ -233,6 +233,7 @@ void MainWindow::applyStyle()
         "#StreamTile { background: #18181b; border: 1px solid #2f2f35; border-radius: 4px; }"
         "#StreamTile[audioFocus=\"true\"] { border: 2px solid #9146ff; }"
         "#StreamTile[flash=\"true\"] { border: 3px solid #3cd06a; }"
+        "#UpdateButton { color: #bf94ff; font-weight: bold; }"
         "#TileMessage { color: #adadb8; background: #0e0e10; font-size: 11pt; }"
         "#TileStatus { color: #8c8c96; font-size: 8pt; }"
         "#TileHeader QLineEdit { background: #0e0e10; border: 1px solid #3a3a40; border-radius: 3px; padding: 1px 4px; }"));

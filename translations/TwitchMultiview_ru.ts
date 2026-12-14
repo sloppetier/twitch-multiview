@@ -211,202 +211,207 @@ double-click here or use “Add” on the toolbar</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="35" />
+        <location filename="../src/MainWindow.cpp" line="41" />
         <source>Twitch Multiview — multi-stream viewer</source>
         <translation>Twitch Multiview — мультипросмотр</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="62" />
+        <location filename="../src/MainWindow.cpp" line="70" />
         <source>Log</source>
         <translation>Журнал</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="69" />
-        <location filename="../src/MainWindow.cpp" line="80" />
+        <location filename="../src/MainWindow.cpp" line="77" />
+        <location filename="../src/MainWindow.cpp" line="88" />
         <source>Followed</source>
         <translation>Подписки</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="80" />
+        <location filename="../src/MainWindow.cpp" line="88" />
         <source>Followed — %1 live</source>
         <translation>Подписки — %1 в эфире</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="83" />
+        <location filename="../src/MainWindow.cpp" line="91" />
         <source>went live: %1</source>
         <translation>вышли в эфир: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="85" />
+        <location filename="../src/MainWindow.cpp" line="93" />
         <source>● went live: %1</source>
         <translation>● вышли в эфир: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="97" />
+        <location filename="../src/MainWindow.cpp" line="111" />
         <source>Toolbar</source>
         <translation>Панель</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="103" />
+        <location filename="../src/MainWindow.cpp" line="117" />
         <source>channel(s): name1, name2 …</source>
         <translation>канал(ы): name1, name2 …</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="107" />
+        <location filename="../src/MainWindow.cpp" line="121" />
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="109" />
+        <location filename="../src/MainWindow.cpp" line="123" />
         <source>Add a tile (Ctrl+N). You can enter several channels separated by commas</source>
         <translation>Добавить плитку (Ctrl+N). Можно ввести несколько каналов через запятую</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="125" />
+        <location filename="../src/MainWindow.cpp" line="139" />
         <source> Layout: </source>
         <translation> Раскладка: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="135" />
+        <location filename="../src/MainWindow.cpp" line="149" />
         <source>Restart all</source>
         <translation>Перезапустить все</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="142" />
+        <location filename="../src/MainWindow.cpp" line="156" />
         <source>Stop</source>
         <translation>Стоп</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="143" />
+        <location filename="../src/MainWindow.cpp" line="157" />
         <source>Stop all streams</source>
         <translation>Остановить все трансляции</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="148" />
+        <location filename="../src/MainWindow.cpp" line="162" />
         <source>Full screen</source>
         <translation>Полный экран</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="151" />
+        <location filename="../src/MainWindow.cpp" line="165" />
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="156" />
+        <location filename="../src/MainWindow.cpp" line="170" />
         <source>&amp;File</source>
         <translation>&amp;Файл</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="160" />
+        <location filename="../src/MainWindow.cpp" line="174" />
         <source>Quit</source>
         <translation>Выход</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="164" />
+        <location filename="../src/MainWindow.cpp" line="178" />
         <source>&amp;View</source>
         <translation>&amp;Вид</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="177" />
+        <location filename="../src/MainWindow.cpp" line="191" />
         <source>Tile control bars</source>
         <translation>Панели управления на плитках</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="183" />
+        <location filename="../src/MainWindow.cpp" line="197" />
         <source>Streamlink log</source>
         <translation>Журнал streamlink</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="187" />
+        <location filename="../src/MainWindow.cpp" line="201" />
         <source>Followed channels</source>
         <translation>Каналы-подписки</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="194" />
+        <location filename="../src/MainWindow.cpp" line="208" />
         <source>Install / update Streamlink</source>
         <translation>Установить / обновить Streamlink</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="196" />
+        <location filename="../src/MainWindow.cpp" line="210" />
         <source>Path and options…</source>
         <translation>Путь и параметры…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="204" />
+        <location filename="../src/MainWindow.cpp" line="218" />
         <source>&amp;Help</source>
         <translation>&amp;Справка</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="205" />
-        <location filename="../src/MainWindow.cpp" line="207" />
+        <location filename="../src/MainWindow.cpp" line="219" />
+        <source>Check for updates…</source>
+        <translation>Проверить обновления…</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="221" />
+        <location filename="../src/MainWindow.cpp" line="223" />
         <source>About</source>
         <translation>О программе</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="208" />
+        <location filename="../src/MainWindow.cpp" line="224" />
         <source>&lt;b&gt;Twitch Multiview %1&lt;/b&gt;&lt;br&gt;Multi-stream Twitch viewer built with Qt %2 + Streamlink.&lt;br&gt;&lt;br&gt;&lt;b&gt;Controls:&lt;/b&gt;&lt;br&gt;click on a video — sound only from that tile; in the “Main + …” layouts a small tile swaps places with the main one (the sound follows the main stream)&lt;br&gt;double-click — expand the tile to full screen&lt;br&gt;middle button — make the tile the main one&lt;br&gt;Ctrl+1…9 — layouts, F11 — full screen, Esc — leave full screen&lt;br&gt;Ctrl+H — hide tile control bars, Ctrl+L — log, F5 — restart all&lt;br&gt;&lt;br&gt;Data: %3</source>
         <translation>&lt;b&gt;Twitch Multiview %1&lt;/b&gt;&lt;br&gt;Мультипросмотр Twitch на Qt %2 + Streamlink.&lt;br&gt;&lt;br&gt;&lt;b&gt;Управление:&lt;/b&gt;&lt;br&gt;клик по видео — звук только этой плитки; в раскладках «Главная + …» — маленькая плитка меняется местами с главной (звук переходит к главной)&lt;br&gt;двойной клик — развернуть плитку на весь экран&lt;br&gt;средняя кнопка — сделать плитку главной&lt;br&gt;Ctrl+1…9 — раскладки, F11 — полный экран, Esc — выход из полноэкранного режима&lt;br&gt;Ctrl+H — скрыть панели плиток, Ctrl+L — журнал, F5 — перезапустить все&lt;br&gt;&lt;br&gt;Данные: %3</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="407" />
-        <location filename="../src/MainWindow.cpp" line="421" />
+        <location filename="../src/MainWindow.cpp" line="424" />
+        <location filename="../src/MainWindow.cpp" line="438" />
         <source>Twitch account</source>
         <translation>Аккаунт Twitch</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="408" />
+        <location filename="../src/MainWindow.cpp" line="425" />
         <source>Could not store the Twitch token securely; it will be used until you close the application.</source>
         <translation>Не удалось надёжно сохранить токен Twitch; он будет использоваться, пока вы не закроете приложение.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="409" />
+        <location filename="../src/MainWindow.cpp" line="426" />
         <source>cannot store the Twitch token</source>
         <translation>не удалось сохранить токен Twitch</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="415" />
+        <location filename="../src/MainWindow.cpp" line="432" />
         <source>Twitch account: token removed</source>
         <translation>аккаунт Twitch: токен удалён</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="416" />
+        <location filename="../src/MainWindow.cpp" line="433" />
         <source>Twitch account: token changed</source>
         <translation>аккаунт Twitch: токен изменён</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="422" />
+        <location filename="../src/MainWindow.cpp" line="439" />
         <source>Restart the running streams now to apply the new account?
 (Streams started later use it automatically.)</source>
         <translation>Перезапустить запущенные трансляции, чтобы применить новый аккаунт?
 (Трансляции, запущенные позже, подхватят его автоматически.)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="434" />
+        <location filename="../src/MainWindow.cpp" line="451" />
         <source>streamlink settings changed, restarting active tiles</source>
         <translation>настройки streamlink изменены, перезапуск активных плиток</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="442" />
+        <location filename="../src/MainWindow.cpp" line="459" />
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="443" />
+        <location filename="../src/MainWindow.cpp" line="460" />
         <source>The language will change after you restart the application.</source>
         <translation>Язык изменится после перезапуска приложения.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="453" />
+        <location filename="../src/MainWindow.cpp" line="470" />
         <source>%1 is already open</source>
         <translation>%1 уже открыт</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="473" />
+        <location filename="../src/MainWindow.cpp" line="490" />
         <source>streamlink installation: %1</source>
         <translation>установка streamlink: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="491" />
+        <location filename="../src/MainWindow.cpp" line="508" />
         <source>The specified streamlink path was not found:
 %1
 
@@ -417,7 +422,7 @@ double-click here or use “Add” on the toolbar</source>
 </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="492" />
+        <location filename="../src/MainWindow.cpp" line="509" />
         <source>Streamlink is required for playback. Download the portable version (~%1 MB) into the application folder?
 
 Python and administrator rights are not needed.</source>
@@ -426,54 +431,96 @@ Python and administrator rights are not needed.</source>
 Python и права администратора не требуются.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="498" />
+        <location filename="../src/MainWindow.cpp" line="515" />
         <source>Streamlink not found</source>
         <translation>Streamlink не найден</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="500" />
+        <location filename="../src/MainWindow.cpp" line="517" />
         <source>Download and install</source>
         <translation>Скачать и установить</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="501" />
+        <location filename="../src/MainWindow.cpp" line="518" />
         <source>Settings (proxy / path)</source>
         <translation>Настройки (прокси / путь)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="502" />
+        <location filename="../src/MainWindow.cpp" line="519" />
         <source>Later</source>
         <translation>Позже</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="529" />
+        <location filename="../src/MainWindow.cpp" line="546" />
         <source>Tiles: %1</source>
         <translation>Плиток: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="531" />
+        <location filename="../src/MainWindow.cpp" line="548" />
         <source> (+%1 do not fit in the layout and are stopped)</source>
         <translation> (+%1 не помещаются в раскладку и остановлены)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="534" />
+        <location filename="../src/MainWindow.cpp" line="551" />
         <source>  ·  Streamlink: not installed</source>
         <translation>  ·  Streamlink: не установлен</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="540" />
+        <location filename="../src/MainWindow.cpp" line="557" />
         <source>  ·  Twitch: account token set</source>
         <translation>  ·  Twitch: токен аккаунта задан</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="541" />
+        <location filename="../src/MainWindow.cpp" line="558" />
         <source>  ·  Twitch: %1</source>
         <translation>  ·  Twitch: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="543" />
+        <location filename="../src/MainWindow.cpp" line="560" />
         <source>  ·  Proxy: %1</source>
         <translation>  ·  Прокси: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="647" />
+        <location filename="../src/MainWindow.cpp" line="667" />
+        <source>⬆ Update %1 available</source>
+        <translation>⬆ Доступно обновление %1</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="658" />
+        <source>Update check failed: %1</source>
+        <translation>Не удалось проверить обновления: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="666" />
+        <source>Update available: %1</source>
+        <translation>Доступно обновление: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="671" />
+        <source>Twitch Multiview %1 is available — click “Update” in the status bar.</source>
+        <translation>Доступна версия Twitch Multiview %1 — нажмите кнопку обновления в строке состояния.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="690" />
+        <source>Updated to %1, restarting %2</source>
+        <translation>Обновлено до %1, перезапуск %2</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="693" />
+        <source>Software update</source>
+        <translation>Обновление программы</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="694" />
+        <source>The update was installed, but the application could not be started again. Please start it manually.</source>
+        <translation>Обновление установлено, но перезапустить приложение не удалось. Запустите его вручную.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="705" />
+        <location filename="../src/MainWindow.cpp" line="706" />
+        <source>Updated to Twitch Multiview %1.</source>
+        <translation>Обновлено до Twitch Multiview %1.</translation>
     </message>
 </context>
 <context>
@@ -915,6 +962,16 @@ Data folder: %1%2</source>
         <source>Show a message when a followed channel goes live</source>
         <translation>Показывать сообщение, когда канал из подписок выходит в эфир</translation>
     </message>
+    <message>
+        <location filename="../src/SettingsDialog.cpp" line="464" />
+        <source>Check for updates at startup</source>
+        <translation>Проверять обновления при запуске</translation>
+    </message>
+    <message>
+        <location filename="../src/SettingsDialog.cpp" line="466" />
+        <source>Looks for a new release on GitHub (through the proxy, if one is set) at most every 12 hours</source>
+        <translation>Ищет новый выпуск на GitHub (через прокси, если он задан) не чаще раза в 12 часов</translation>
+    </message>
 </context>
 <context>
     <name>StreamTile</name>
@@ -1302,6 +1359,231 @@ Data folder: %1%2</source>
         <location filename="../src/TwitchFollows.cpp" line="218" />
         <source>Unexpected reply from Twitch. Details are in the log.</source>
         <translation>Неожиданный ответ Twitch. Подробности — в журнале.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateChecker</name>
+    <message>
+        <location filename="../src/Updater.cpp" line="89" />
+        <source>GitHub request limit reached for your IP address. Try again after %1.</source>
+        <translation>Достигнут лимит запросов к GitHub для вашего IP-адреса. Повторите после %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="92" />
+        <source>GitHub answered with HTTP %1.</source>
+        <translation>GitHub ответил HTTP %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="101" />
+        <source>No connection to GitHub (%1). Check the internet connection or the proxy settings.</source>
+        <translation>Нет соединения с GitHub (%1). Проверьте подключение к интернету или настройки прокси.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="108" />
+        <source>The proxy did not work: %1</source>
+        <translation>Прокси не сработал: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="133" />
+        <source>Unexpected answer from GitHub: %1</source>
+        <translation>Неожиданный ответ GitHub: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="149" />
+        <source>This copy was not installed from a release package, so it cannot update itself.</source>
+        <translation>Эта копия установлена не из пакета выпуска, поэтому не может обновиться сама.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="154" />
+        <source>The new release has no automatic update for this package (%1).</source>
+        <translation>Для этого пакета (%1) в новом выпуске нет автоматического обновления.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="187" />
+        <source>The update manifest is not on the expected download address.</source>
+        <translation>Манифест обновления находится не по ожидаемому адресу.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="203" />
+        <source>The update manifest does not match SHA256SUMS.txt; the update was not started.</source>
+        <translation>Манифест обновления не совпадает с SHA256SUMS.txt; обновление не начато.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="207" />
+        <location filename="../src/Updater.cpp" line="214" />
+        <source>The update manifest is invalid: %1</source>
+        <translation>Манифест обновления повреждён: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="209" />
+        <source>The update manifest belongs to another package or version.</source>
+        <translation>Манифест обновления относится к другому пакету или версии.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="212" />
+        <source>The update manifest points to an unexpected download address.</source>
+        <translation>Манифест обновления указывает на неожиданный адрес загрузки.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateDialog</name>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="23" />
+        <source>Software update</source>
+        <translation>Обновление программы</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="50" />
+        <source>Release page</source>
+        <translation>Страница выпуска</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="51" />
+        <source>Skip this version</source>
+        <translation>Пропустить версию</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="52" />
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="53" />
+        <location filename="../src/UpdateDialog.cpp" line="130" />
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="54" />
+        <source>Update and restart</source>
+        <translation>Обновить и перезапустить</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="89" />
+        <source>Checking for updates…</source>
+        <translation>Проверка обновлений…</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="94" />
+        <location filename="../src/UpdateDialog.cpp" line="111" />
+        <location filename="../src/UpdateDialog.cpp" line="189" />
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="115" />
+        <source>Could not check for updates</source>
+        <translation>Не удалось проверить обновления</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="121" />
+        <source>You have the latest version (%1).</source>
+        <translation>У вас последняя версия (%1).</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="126" />
+        <source>&lt;b&gt;Twitch Multiview %1 is available&lt;/b&gt; — you have %2.</source>
+        <translation>&lt;b&gt;Доступна версия Twitch Multiview %1&lt;/b&gt; — у вас %2.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="128" />
+        <source>No release notes.</source>
+        <translation>Описание выпуска отсутствует.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="132" />
+        <source>%1&lt;br&gt;Download the new version from the &lt;a href="%2"&gt;release page&lt;/a&gt;.</source>
+        <translation>%1&lt;br&gt;Скачайте новую версию со &lt;a href="%2"&gt;страницы выпуска&lt;/a&gt;.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="138" />
+        <source>All files are already up to date; only the version record changes.</source>
+        <translation>Все файлы уже актуальны; изменится только запись о версии.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="140" />
+        <source>Download: &lt;b&gt;%1&lt;/b&gt; — only new and changed files: %2 of %3 (the full version is %4).</source>
+        <translation>Загрузка: &lt;b&gt;%1&lt;/b&gt; — только новые и изменённые файлы: %2 из %3 (полная версия — %4).</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="144" />
+        <source>Files no longer needed: %1 (will be removed).</source>
+        <translation>Ненужных файлов: %1 (будут удалены).</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="146" />
+        <source>The bundled Streamlink will be updated to %1 after the restart.</source>
+        <translation>Встроенный Streamlink будет обновлён до %1 после перезапуска.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="149" />
+        <source>Your settings, account and the data folder are not touched.</source>
+        <translation>Настройки, аккаунт и папка данных не затрагиваются.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="159" />
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="184" />
+        <source>Done — restarting…</source>
+        <translation>Готово — перезапуск…</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="192" />
+        <source>The application folder cannot be written (%1), so the update cannot be installed here.&lt;br&gt;Download the new version from the &lt;a href="%2"&gt;release page&lt;/a&gt;, or move the application to a folder you can write to.</source>
+        <translation>В папку приложения нельзя записывать (%1), поэтому обновление здесь не установить.&lt;br&gt;Скачайте новую версию со &lt;a href="%2"&gt;страницы выпуска&lt;/a&gt; или перенесите приложение в папку с правом записи.</translation>
+    </message>
+    <message>
+        <location filename="../src/UpdateDialog.cpp" line="196" />
+        <source>The update failed: %1&lt;br&gt;Nothing was changed. You can try again or download the new version from the &lt;a href="%2"&gt;release page&lt;/a&gt;.</source>
+        <translation>Обновление не удалось: %1&lt;br&gt;Ничего не изменено. Можно повторить попытку или скачать новую версию со &lt;a href="%2"&gt;страницы выпуска&lt;/a&gt;.</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateInstaller</name>
+    <message>
+        <location filename="../src/Updater.cpp" line="279" />
+        <source>Not running from an AppImage file.</source>
+        <translation>Приложение запущено не из файла AppImage.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="299" />
+        <source>Update cancelled.</source>
+        <translation>Обновление отменено.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="331" />
+        <source>Unexpected download address for %1.</source>
+        <translation>Неожиданный адрес загрузки для %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="363" />
+        <source>Download of %1 failed: %2</source>
+        <translation>Не удалось скачать %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="372" />
+        <location filename="../src/Updater.cpp" line="383" />
+        <source>%1: checksum mismatch, the download is damaged.</source>
+        <translation>%1: контрольная сумма не совпадает, загрузка повреждена.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="374" />
+        <location filename="../src/Updater.cpp" line="386" />
+        <source>Cannot write %1.</source>
+        <translation>Не удаётся записать %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="377" />
+        <source>Cannot read %1.</source>
+        <translation>Не удаётся прочитать %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/Updater.cpp" line="404" />
+        <source>Could not replace the files (%1). Nothing was changed.</source>
+        <translation>Не удалось заменить файлы (%1). Ничего не изменено.</translation>
     </message>
 </context>
 <context>
