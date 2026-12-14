@@ -6,6 +6,7 @@
 #include <QMainWindow>
 #include <QPointer>
 
+class FollowedPanel;
 class QActionGroup;
 class QComboBox;
 class QDockWidget;
@@ -50,6 +51,7 @@ private:
     void setChromeVisible(bool visible);
     void setTileControlsVisible(bool visible);
     void openSettings();
+    void addFromFollowed(const QString &login);
     void runInstaller(const ProxyConfig &proxy);
     void offerInstallIfMissing();
     void appendLog(const QString &line);
@@ -63,6 +65,9 @@ private:
     QActionGroup *m_layoutGroup = nullptr;
     QDockWidget *m_logDock = nullptr;
     QPlainTextEdit *m_log = nullptr;
+    QDockWidget *m_followedDock = nullptr;
+    FollowedPanel *m_followed = nullptr;
+    bool m_followedWasVisible = false;
     QLabel *m_statusInfo = nullptr;
     QAction *m_tileControlsAction = nullptr;
     QAction *m_fullscreenAction = nullptr;

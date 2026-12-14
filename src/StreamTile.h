@@ -44,7 +44,8 @@ public:
     State state() const { return m_state; }
     bool isActive() const; // streamlink running or player active
 
-    void setAudioFocus(bool focused);       // visual highlight of the tile that has sound
+    void setAudioFocus(bool focused);
+    void flashHighlight(); // short colored border: "this is the one you asked for"       // visual highlight of the tile that has sound
     void setControlsVisible(bool visible);
     void setSuspended(bool suspended);      // hidden by the layout: stop and remember to resume
     bool isSuspended() const { return m_suspended; }

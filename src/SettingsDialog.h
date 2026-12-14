@@ -72,4 +72,6 @@ private:
     QString m_checkedLogin;
     // interface
     QComboBox *m_language = nullptr;
+    QSpinBox *m_followsRefresh = nullptr;
+    QCheckBox *m_followsNotify = nullptr;
 };

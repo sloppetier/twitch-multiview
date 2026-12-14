@@ -450,6 +450,17 @@ QWidget *SettingsDialog::buildInterfacePage()
     note->setWordWrap(true);
     note->setStyleSheet(QStringLiteral("color: gray;"));
     form->addRow(note);
+
+    m_followsRefresh = new QSpinBox(page);
+    m_followsRefresh->setRange(0, 60);
+    m_followsRefresh->setSuffix(tr(" min"));
+    m_followsRefresh->setSpecialValueText(tr("manual only"));
+    m_followsRefresh->setValue(m_settings.followsRefreshMinutes);
+    m_followsRefresh->setToolTip(tr("How often the \"Followed\" panel (F2) reloads while it is open"));
+    form->addRow(tr("Refresh followed channels:"), m_followsRefresh);
+    m_followsNotify = new QCheckBox(tr("Show a message when a followed channel goes live"), page);
+    m_followsNotify->setChecked(m_settings.followsNotifyLive);
+    form->addRow(m_followsNotify);
     return page;
 }
 
@@ -457,6 +468,8 @@ AppSettings SettingsDialog::result() const
 {
     AppSettings s = m_settings;
     s.language = m_language->currentData().toString();
+    s.followsRefreshMinutes = m_followsRefresh->value();
+    s.followsNotifyLive = m_followsNotify->isChecked();
     s.twitchToken = twitchTokenFromUi();
     if (s.twitchToken.isEmpty())
         s.twitchLogin.clear();

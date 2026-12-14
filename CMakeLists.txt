@@ -44,6 +44,7 @@ set(TMV_CORE_SOURCES
     src/ProcessGuard.cpp    src/ProcessGuard.h
     src/I18n.cpp            src/I18n.h
     src/TwitchAuth.cpp      src/TwitchAuth.h
+    src/TwitchFollows.cpp   src/TwitchFollows.h
     src/StreamlinkManager.cpp   src/StreamlinkManager.h
     src/StreamlinkInstaller.cpp src/StreamlinkInstaller.h
 )
@@ -56,6 +57,7 @@ set(TMV_SOURCES
     src/LayoutManager.cpp       src/LayoutManager.h
     src/InstallDialog.cpp       src/InstallDialog.h
     src/SettingsDialog.cpp      src/SettingsDialog.h
+    src/FollowedPanel.cpp       src/FollowedPanel.h
     src/SoftwareVideoWidget.cpp src/SoftwareVideoWidget.h
     resources/resources.qrc
 )

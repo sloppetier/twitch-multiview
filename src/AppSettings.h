@@ -25,6 +25,10 @@ struct AppSettings {
     QString twitchToken;
     QString twitchLogin;
 
+    // "Followed" panel (needs the account token)
+    int followsRefreshMinutes = 2;  // 0 = only on the Refresh button
+    bool followsNotifyLive = true;  // status-bar message when a followed channel goes live
+
     void load();
     void save() const;
 };

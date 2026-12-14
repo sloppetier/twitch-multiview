@@ -19,6 +19,8 @@ void AppSettings::load()
     showTileControls = s.value(QStringLiteral("ui/showTileControls"), true).toBool();
     language = s.value(QStringLiteral("ui/language"), QStringLiteral("system")).toString();
     twitchToken = TwitchAuth::loadToken();
+    followsRefreshMinutes = qBound(0, s.value(QStringLiteral("follows/refreshMinutes"), 2).toInt(), 60);
+    followsNotifyLive = s.value(QStringLiteral("follows/notifyLive"), true).toBool();
     twitchLogin = twitchToken.isEmpty() ? QString() : s.value(QStringLiteral("twitch/login")).toString();
 }
 
@@ -38,6 +40,8 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("playback/autostart"), autostartStreams);
     s.setValue(QStringLiteral("ui/showTileControls"), showTileControls);
     s.setValue(QStringLiteral("ui/language"), language);
+    s.setValue(QStringLiteral("follows/refreshMinutes"), followsRefreshMinutes);
+    s.setValue(QStringLiteral("follows/notifyLive"), followsNotifyLive);
     // the token is stored separately (TwitchAuth::saveToken); never written here
     if (twitchToken.isEmpty() || twitchLogin.isEmpty())
         s.remove(QStringLiteral("twitch/login"));

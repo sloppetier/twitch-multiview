@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "AppPaths.h"
+#include "FollowedPanel.h"
 #include "InstallDialog.h"
 #include "SettingsDialog.h"
 #include "StreamTile.h"
@@ -63,6 +64,26 @@ void MainWindow::buildUi()
     m_logDock->setWidget(m_log);
     addDockWidget(Qt::BottomDockWidgetArea, m_logDock);
     m_logDock->hide();
+
+    m_followed = new FollowedPanel(&m_settings, this);
+    m_followedDock = new QDockWidget(tr("Followed"), this);
+    m_followedDock->setObjectName(QStringLiteral("FollowedDock"));
+    m_followedDock->setWidget(m_followed);
+    m_followedDock->setMinimumWidth(240);
+    addDockWidget(Qt::RightDockWidgetArea, m_followedDock);
+    m_followedDock->hide();
+    resizeDocks({m_followedDock}, {300}, Qt::Horizontal);
+    connect(m_followed, &FollowedPanel::addChannelRequested, this, &MainWindow::addFromFollowed);
+    connect(m_followed, &FollowedPanel::openSettingsRequested, this, &MainWindow::openSettings);
+    connect(m_followed, &FollowedPanel::logMessage, this, &MainWindow::appendLog);
+    connect(m_followed, &FollowedPanel::liveCountChanged, this, [this](int live) {
+        m_followedDock->setWindowTitle(live > 0 ? tr("Followed — %1 live").arg(live) : tr("Followed"));
+    });
+    connect(m_followed, &FollowedPanel::channelsWentLive, this, [this](const QStringList &names) {
+        appendLog(tr("went live: %1").arg(names.join(QStringLiteral(", "))));
+        if (m_settings.followsNotifyLive)
+            statusBar()->showMessage(tr("● went live: %1").arg(names.join(QStringLiteral(", "))), 20000);
+    });
 
     m_statusInfo = new QLabel(this);
     statusBar()->addPermanentWidget(m_statusInfo);
@@ -162,6 +183,10 @@ void MainWindow::buildActions()
     logAct->setText(tr("Streamlink log"));
     logAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
     viewMenu->addAction(logAct);
+    QAction *followedAct = m_followedDock->toggleViewAction();
+    followedAct->setText(tr("Followed channels"));
+    followedAct->setShortcut(QKeySequence(Qt::Key_F2));
+    viewMenu->addAction(followedAct);
     viewMenu->addAction(reloadAll);
     viewMenu->addAction(stopAll);
 
@@ -173,7 +198,7 @@ void MainWindow::buildActions()
 
     // Window-level copies so keyboard shortcuts keep working in fullscreen,
     // when the menu bar and toolbar are hidden.
-    addActions({addAct, reloadAll, stopAll, m_fullscreenAction, settingsAct, m_tileControlsAction, logAct, quit});
+    addActions({addAct, reloadAll, stopAll, m_fullscreenAction, settingsAct, m_tileControlsAction, logAct, followedAct, quit});
     addActions(m_layoutGroup->actions());
 
     auto *helpMenu = menuBar()->addMenu(tr("&Help"));
@@ -191,6 +216,7 @@ void MainWindow::applyStyle()
         "#LayoutArea { background: #0e0e10; }"
         "#StreamTile { background: #18181b; border: 1px solid #2f2f35; border-radius: 4px; }"
         "#StreamTile[audioFocus=\"true\"] { border: 2px solid #9146ff; }"
+        "#StreamTile[flash=\"true\"] { border: 3px solid #3cd06a; }"
         "#TileMessage { color: #adadb8; background: #0e0e10; font-size: 11pt; }"
         "#TileStatus { color: #8c8c96; font-size: 8pt; }"
         "#TileHeader QLineEdit { background: #0e0e10; border: 1px solid #3a3a40; border-radius: 3px; padding: 1px 4px; }"));
@@ -296,6 +322,13 @@ void MainWindow::toggleTileFullscreen(StreamTile *tile)
 
 void MainWindow::setChromeVisible(bool visible)
 {
+    if (!visible) {
+        m_followedWasVisible = m_followedDock->isVisible();
+        m_followedDock->hide();
+    } else if (m_followedWasVisible) {
+        m_followedDock->show();
+        m_followedWasVisible = false;
+    }
     menuBar()->setVisible(visible);
     statusBar()->setVisible(visible);
     for (QToolBar *tb : findChildren<QToolBar *>())
@@ -377,6 +410,7 @@ void MainWindow::openSettings()
     }
     m_settings.save();
     updateStatus();
+    m_followed->settingsChanged();
     if (tokenChanged) {
         appendLog(m_settings.twitchToken.isEmpty() ? tr("Twitch account: token removed")
                                                    : tr("Twitch account: token changed"));
@@ -407,6 +441,20 @@ void MainWindow::openSettings()
     if (old.language != m_settings.language)
         QMessageBox::information(this, tr("Language"),
                                  tr("The language will change after you restart the application."));
+}
+
+// Followed panel: open the channel in a new tile, or point at the tile that already shows it.
+void MainWindow::addFromFollowed(const QString &login)
+{
+    for (StreamTile *t : m_area->tiles()) {
+        if (t->channel().compare(login, Qt::CaseInsensitive) == 0) {
+            makeMain(t);
+            t->flashHighlight();
+            statusBar()->showMessage(tr("%1 is already open").arg(login), 4000);
+            return;
+        }
+    }
+    addTile(login);
 }
 
 void MainWindow::runInstaller(const ProxyConfig &proxy)

@@ -4,6 +4,8 @@
 #include "ProxyConfig.h"
 #include "StreamlinkInstaller.h"
 #include "TwitchAuth.h"
+#include "TwitchFollows.h"
+#include "follows_fixtures.h"
 #include "ZipExtractor.h"
 
 #include <QCoreApplication>
@@ -38,6 +40,13 @@ static void check(bool ok, const QString &what)
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+
+    // `tmv_selftest --follows-body [cursor] [live]` prints the exact request body (to check it against the live API)
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--follows-body")) {
+        QTextStream(stdout) << TwitchFollows::buildRequestBody(argc > 2 && QString::fromLocal8Bit(argv[2]) != "-" ? QString::fromLocal8Bit(argv[2]) : QString(),
+                                                              argc > 3) << Qt::endl;
+        return 0;
+    }
 
     ProxyConfig p;
     check(p.toUrl().isEmpty(), "no proxy -> empty url");
@@ -140,6 +149,68 @@ int main(int argc, char **argv)
         check(TwitchAuth::dpapiUnprotect(blob) == tok.toUtf8(), "DPAPI roundtrip");
         check(TwitchAuth::dpapiUnprotect("garbage").isEmpty(), "DPAPI rejects garbage");
 #endif
+    }
+
+    // followed channels: GQL reply parsing, pagination merge, sorting, errors
+    {
+        using namespace TwitchFollows;
+        const QByteArray b = buildRequestBody("abc");
+        check(b.contains("\"cursor\":\"abc\"") && b.contains("follows(first: 100") && !b.contains("sha256Hash"), "follows: request body (plain query, cursor variable)");
+        check(buildRequestBody({}).contains("\"cursor\":null"), "follows: first page has a null cursor");
+        check(buildRequestBody({}, true).contains("followedLiveUsers"), "follows: fallback query");
+
+        const FollowsPage p1 = parseReply(200, kFollowsPage1, QNetworkReply::NoError, {});
+        check(p1.error == FollowsError::None && p1.viewerLogin == "viewerone" && p1.totalCount == 5, "follows: page 1 header");
+        check(p1.channels.size() == 2, QString("follows: null node skipped (got %1)").arg(p1.channels.size()));
+        check(p1.hasNext && p1.cursor == "c3", "follows: page 1 has next, cursor = last edge cursor (" + p1.cursor + ")");
+        check(p1.channels[0].live && p1.channels[0].viewers == 1234 && p1.channels[0].game == "Celeste"
+                  && p1.channels[0].title == "Speedrun practice" && p1.channels[0].previewUrl.endsWith("320x180.jpg"),
+              "follows: live channel fields");
+        check(!p1.channels[1].live && p1.channels[1].login == "bravo" && p1.channels[1].displayName == "bravo", "follows: offline channel, login lower-cased");
+
+        const FollowsPage p2 = parseReply(200, kFollowsPage2, QNetworkReply::NoError, {});
+        check(p2.error == FollowsError::None && !p2.hasNext, "follows: last page");
+        check(p2.channels[0].live && p2.channels[0].game.isEmpty() && p2.channels[0].viewers == 20500, "follows: live without a game");
+
+        QList<FollowedChannel> all;
+        mergeInto(all, p1.channels);
+        mergeInto(all, p2.channels);
+        check(all.size() == 4, QString("follows: merge de-duplicates by id (got %1)").arg(all.size()));
+        QList<FollowedChannel> live, off;
+        for (const auto &c : std::as_const(all)) (c.live ? live : off) << c;
+        sortLive(live);
+        sortOffline(off);
+        QStringList lo; for (const auto &c : std::as_const(live)) lo << c.login;
+        check(lo == QStringList({"delta", "alpha", "echo"}), "follows: live sorted by viewers then name (" + lo.join(',') + ")");
+        check(off.size() == 1 && off[0].login == "bravo", "follows: offline list");
+        QList<FollowedChannel> names{{"1","z","Zed"},{"2","a","alice"},{"3","b","Bob"}};
+        sortOffline(names);
+        check(names[0].login == "a" && names[1].login == "b" && names[2].login == "z", "follows: offline sorted by name, case-insensitive");
+
+        check(parseReply(200, kFollowsNotLoggedIn, QNetworkReply::NoError, {}).error == FollowsError::Unauthorized, "follows: currentUser null -> Unauthorized");
+        check(parseReply(401, kFollowsUnauthorized, QNetworkReply::NoError, {}).error == FollowsError::Unauthorized, "follows: HTTP 401 -> Unauthorized");
+        check(parseReply(200, kFollowsUnauthorized, QNetworkReply::NoError, {}).error == FollowsError::Unauthorized, "follows: 401 body -> Unauthorized");
+        check(parseReply(200, kFollowsIntegrityObj, QNetworkReply::NoError, {}).error == FollowsError::Integrity, "follows: integrity error");
+        check(parseReply(200, kFollowsSchema, QNetworkReply::NoError, {}).error == FollowsError::SchemaChanged, "follows: schema change detected");
+        check(parseReply(200, kFollowsServiceError, QNetworkReply::NoError, {}).error == FollowsError::Http, "follows: service error is transient");
+        check(parseReply(0, {}, QNetworkReply::HostNotFoundError, "Host not found").error == FollowsError::Network, "follows: network error");
+        check(parseReply(503, "<html>", QNetworkReply::NoError, {}).error == FollowsError::Http, "follows: HTTP 503");
+        check(parseReply(200, "<html>nope", QNetworkReply::NoError, {}).error == FollowsError::Unexpected, "follows: garbage -> Unexpected (no crash)");
+        check(parseReply(200, "[]", QNetworkReply::NoError, {}).error != FollowsError::None, "follows: JSON array -> error");
+        check(parseReply(200, R"({"data":{"currentUser":{"login":"x"}}})", QNetworkReply::NoError, {}).error == FollowsError::SchemaChanged, "follows: missing connection -> SchemaChanged");
+        const FollowsPage nc = parseReply(200, R"({"data":{"currentUser":{"login":"x","follows":{"edges":[],"pageInfo":{"hasNextPage":true}}}}})", QNetworkReply::NoError, {});
+        check(nc.error == FollowsError::None && !nc.hasNext, "follows: hasNext without a cursor stops paging");
+        check(!errorText(FollowsError::Unauthorized).isEmpty() && errorText(FollowsError::None).isEmpty(), "follows: error texts");
+        check(formatViewers(950) == "950" && formatViewers(1234) == "1.2K" && formatViewers(20500) == "20K" && formatViewers(1500000) == "1.5M", "follows: viewer formatting");
+        check(channelUrl("alpha") == "https://www.twitch.tv/alpha", "follows: channel url");
+
+        // fixture file (debug env var path) round trip
+        QTemporaryDir fd;
+        QFile ff(fd.path() + "/f.json");
+        check(ff.open(QIODevice::WriteOnly) && ff.write(kFollowsPage2) > 0, "follows: fixture written");
+        ff.close();
+        check(parseFixtureFile(ff.fileName()).channels.size() == 3, "follows: fixture file parsed");
+        check(parseFixtureFile(fd.path() + "/missing.json").error != FollowsError::None, "follows: missing fixture -> error");
     }
 
     // zip extraction: argv[1] = zip file to extract (optional)

@@ -257,6 +257,18 @@ void StreamTile::updateMuteIcon()
     m_muteBtn->setIcon(m_audio->isMuted() ? off : on);
 }
 
+void StreamTile::flashHighlight()
+{
+    setProperty("flash", true);
+    style()->unpolish(this);
+    style()->polish(this);
+    QTimer::singleShot(1600, this, [this] {
+        setProperty("flash", false);
+        style()->unpolish(this);
+        style()->polish(this);
+    });
+}
+
 void StreamTile::setAudioFocus(bool focused)
 {
     if (m_hasAudioFocus == focused)
