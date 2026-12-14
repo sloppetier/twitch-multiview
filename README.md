@@ -25,7 +25,7 @@ Streamlink **by itself, into its own folder** (official portable builds; you don
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/settings-twitch-en.png" alt="Settings, Twitch account tab"><br><sub><b>Settings → Twitch account</b> — log in with the auth-token for ad-free viewing and sub-only streams</sub></td>
-    <td width="50%"></td>
+    <td width="50%"><img src="docs/screenshots/followed-panel-en.png" alt="Followed channels panel"><br><sub><b>View → Followed channels (F2)</b> — live channels first, filter, double-click to add</sub></td>
   </tr>
 </table>
 
@@ -72,6 +72,8 @@ Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_
 * Twitch options: low latency (`--twitch-low-latency`), your own extra streamlink arguments.
   Ads are removed by Streamlink itself; with a Twitch account (Turbo/sub) there are none at all — see
   [Twitch account](#twitch-account-ad-free-viewing-sub-only-streams).
+* **Followed channels** panel (F2): live/offline lists of your Twitch follows, filter, double-click to add — see
+  [Followed channels](#followed-channels).
 * **Auto-reconnect**: offline channels are checked every N seconds, an interrupted stream is restarted.
 * **Persistence**: window, layout, open channels, quality, volume, which tile has the sound,
   all settings (QSettings, INI file). Everything is restored at startup.
@@ -82,7 +84,7 @@ Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_
 * Dark theme, HiDPI (fractional scales 125/150/175 % without rounding).
 
 Shortcuts: Ctrl+N — add, F5 — restart all, F11 — full screen, Ctrl+H — hide tile control bars,
-Ctrl+L — log, Ctrl+, — settings, middle mouse button on a video — make it the main one.
+Ctrl+L — log, F2 — followed channels, Ctrl+, — settings, middle mouse button on a video — make it the main one.
 
 ## How it works
 
@@ -163,6 +165,30 @@ How the token is handled:
 * If Twitch rejects the token, the tile shows "Twitch rejected the account token — check it in Settings → Twitch
   account" and does not retry in a loop. An expired token is the usual reason; copy a fresh cookie.
 * Without a token everything works as before (anonymous playback, ads skipped by Streamlink).
+
+## Followed channels
+
+With a Twitch account set up (see above), **View → Followed channels** (**F2**) opens a side panel with the channels
+you follow: live ones on top (most viewers first; avatar, name, game, viewers; the stream title is in the tooltip),
+offline ones below (by name, collapsible). Type in the filter box to search by name or game.
+
+<img src="docs/screenshots/followed-panel-en.png" alt="The Followed panel" width="260">
+
+* **Double-click** (or Enter, or the **+** button) adds the channel to the layout. If it is already open, its tile is
+  brought forward and flashes instead. Right-click: add, open on twitch.tv in the browser, copy the name.
+* The list refreshes by itself every 2 minutes while the panel is open (**Settings → Interface**: 1–60 min or manual only)
+  and with the ⟳ button; the footer shows "Updated hh:mm". A channel that has just gone live gets a **NEW** mark, the
+  panel title shows the live count, and the status bar announces it (can be turned off in Settings).
+* Without a token the panel shows a hint with a link to **Settings → Twitch account**. The panel is hidden by default,
+  its state is remembered, and nothing is requested from Twitch while it is closed.
+* Avatars are loaded lazily and cached in memory only; everything goes through the proxy from Settings.
+
+How it works (and its limits): the list comes from Twitch's **internal GraphQL API** (`https://gql.twitch.tv/gql`,
+the same one twitch.tv itself uses) with your `auth-token` — Twitch has no official, token-less way to read your follows
+without registering an OAuth application. The query is plain GraphQL text (no persisted-query hashes), requested 100
+follows per page until all of them are loaded. It is an *unofficial* interface that Twitch may change at any time:
+then the panel shows a clear message (a smaller "live channels only" query is tried first), never a crash.
+The token is sent only to `gql.twitch.tv` and is never logged.
 
 ## Building
 

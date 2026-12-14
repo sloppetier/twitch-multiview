@@ -3,7 +3,7 @@
 - [x] 1. GQL client core (TwitchFollows): query, parsing, pagination, errors, sorting + selftests
 - [x] 2. Followed dock panel (UI), MainWindow integration, settings (refresh interval), RU translation
 - [ ] 3. GUI tests (no token / fake token), live anonymous query-shape validation, Wine run
-- [ ] 4. Docs + screenshots
+- [x] 4. Docs + screenshots
 - [ ] 5. Release v1.3.0
 
 ## Notes
